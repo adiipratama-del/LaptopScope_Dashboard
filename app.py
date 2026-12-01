@@ -1,5 +1,6 @@
 import streamlit as st
 
+from src.components.layout import apply_design_system, navbar
 from app_pages.analytical_journey import (
     project_overview,
     data_overview,
@@ -22,6 +23,7 @@ st.set_page_config(
     initial_sidebar_state="expanded",
 )
 
+apply_design_system()
 
 journey_pages = {
     "Project Overview": st.Page(
@@ -94,6 +96,9 @@ page = st.navigation(
         "ANALYTICAL JOURNEY": list(journey_pages.values()),
         "INTERACTIVE TOOLS": list(tool_pages.values()),
     },
-    position="sidebar",
+    position="hidden",
 )
+
+navbar(journey_pages, tool_pages)
+
 page.run()
