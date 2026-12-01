@@ -1,178 +1,185 @@
 import streamlit as st
-from src.components.layout import page_header
 
 
-def _section_label(text: str) -> None:
-    st.markdown(
-        f'<div class="overview-label">{text}</div>',
-        unsafe_allow_html=True,
-    )
-
-
-def _inject_overview_styles() -> None:
+def _inject_styles() -> None:
     st.markdown(
         """
         <style>
-        .overview-hero {
-            background: linear-gradient(120deg, #702C36 0%, #4B2029 75%, #17365D 100%);
-            padding: 2.4rem 2.2rem;
-            border-radius: 20px;
-            color: #fff;
-            margin: 0.4rem 0 1.4rem 0;
+        .overview-page {
+            color: #163B68;
         }
-        .overview-hero-eyebrow {
-            color: #E8C8CE;
-            letter-spacing: 0.12em;
-            font-size: 0.76rem;
+        .overview-hero {
+            position: relative;
+            overflow: hidden;
+            border: 1px solid rgba(112, 165, 224, .24);
+            border-radius: 26px;
+            padding: clamp(2rem, 4vw, 3.4rem);
+            background:
+                radial-gradient(circle at 86% 12%, rgba(115, 194, 255, .44), transparent 32%),
+                linear-gradient(125deg, #F7FBFF 0%, #EAF4FF 48%, #DCEEFF 100%);
+            margin: .25rem 0 2rem;
+        }
+        .overview-hero-tag {
+            display: inline-flex;
+            border: 1px solid rgba(54, 117, 190, .20);
+            border-radius: 99px;
+            background: rgba(255,255,255,.62);
+            padding: .38rem .8rem;
+            color: #3977B9;
+            font-size: .76rem;
             font-weight: 700;
+            letter-spacing: .08em;
             text-transform: uppercase;
-            margin-bottom: 0.8rem;
         }
         .overview-hero h1 {
-            color: #fff !important;
-            font-size: clamp(2rem, 4vw, 3.2rem);
-            line-height: 1.08;
-            margin: 0 0 0.7rem 0;
-        }
-        .overview-hero h3 {
-            color: #F1DDE0 !important;
-            font-weight: 500;
-            margin: 0 0 1rem 0;
-        }
-        .overview-hero p {
-            color: #fff;
-            font-size: 1rem;
+            color: #163D70 !important;
+            font-size: clamp(2.3rem, 5vw, 4rem);
+            line-height: 1.04;
+            letter-spacing: -.045em;
+            margin: 1.1rem 0 .8rem;
             max-width: 760px;
-            margin: 0;
-            line-height: 1.65;
         }
-        .overview-label {
-            color: #8B3444;
-            letter-spacing: 0.12em;
-            text-transform: uppercase;
-            font-size: 0.74rem;
-            font-weight: 750;
-            margin: 1.2rem 0 0.35rem 0;
-        }
-        .overview-card {
-            border: 1px solid rgba(112, 44, 54, 0.14);
-            border-radius: 14px;
-            padding: 1rem 1.05rem;
-            height: 100%;
-            background: #F4EBDD;
-        }
-        .overview-card h4 {
-            color: #702C36;
-            font-size: 1.03rem;
-            margin: 0 0 0.45rem 0;
-        }
-        .overview-card p {
-            color: #51483F;
-            line-height: 1.55;
-            font-size: 0.91rem;
-            margin: 0;
-        }
-        .overview-card.navy h4 {
-            color: #17365D;
-        }
-        .overview-question {
-            border-left: 3px solid #702C36;
-            background: #F7F8FA;
-            border-radius: 0 10px 10px 0;
-            padding: 0.85rem 1rem;
-            margin: 0.45rem 0;
-        }
-        .overview-question strong {
-            display: block;
-            color: #17365D;
-            font-size: 0.84rem;
-            margin-bottom: 0.2rem;
-        }
-        .overview-question p {
-            color: #343B46;
-            line-height: 1.5;
-            margin: 0;
-        }
-        .overview-kpi {
-            background: #F4EBDD;
-            border-radius: 14px;
-            padding: 1rem 1.1rem;
-            min-height: 105px;
-        }
-        .overview-kpi .value {
-            color: #702C36;
-            font-size: 1.8rem;
-            line-height: 1.15;
-            font-weight: 800;
-        }
-        .overview-kpi .label {
-            color: #51483F;
-            font-size: 0.82rem;
+        .overview-hero .hero-lead {
+            color: #38628D;
+            font-size: clamp(1.05rem, 2vw, 1.3rem);
             font-weight: 600;
-            margin-top: 0.35rem;
-        }
-        .overview-kpi .note {
-            color: #7B7067;
-            font-size: 0.72rem;
-            margin-top: 0.3rem;
-        }
-        .overview-journey {
-            background: #F4EBDD;
-            border-radius: 12px;
-            padding: 0.95rem 1rem;
-            margin: 0.35rem 0;
-        }
-        .overview-journey .step {
-            color: #702C36;
-            font-weight: 800;
-            font-size: 0.78rem;
-            letter-spacing: 0.06em;
-        }
-        .overview-journey h4 {
-            color: #17365D;
-            margin: 0.2rem 0 0.25rem 0;
-            font-size: 1rem;
-        }
-        .overview-journey p {
-            color: #51483F;
-            margin: 0;
-            font-size: 0.87rem;
             line-height: 1.5;
+            max-width: 720px;
         }
-        .overview-tools {
-            background: #172B46;
-            border-radius: 16px;
-            padding: 1.15rem;
+        .overview-hero .hero-copy {
+            color: #557493;
+            line-height: 1.7;
+            max-width: 700px;
+            margin-top: .8rem;
+        }
+        .overview-section {
+            margin: 2.1rem 0 .8rem;
+        }
+        .overview-section-kicker {
+            color: #4A8BCB;
+            font-size: .75rem;
+            font-weight: 800;
+            letter-spacing: .12em;
+            text-transform: uppercase;
+            margin-bottom: .35rem;
+        }
+        .overview-section-title {
+            color: #173F70;
+            font-size: clamp(1.45rem, 2.5vw, 2rem);
+            font-weight: 750;
+            letter-spacing: -.025em;
+            margin: 0 0 .5rem;
+        }
+        .overview-section-intro {
+            color: #63809C;
+            line-height: 1.65;
+            max-width: 780px;
+            margin-bottom: 1.2rem;
+        }
+        .overview-background {
+            border: 1px solid #E0EAF5;
+            background: linear-gradient(145deg, #FFFFFF, #F6FAFF);
+            border-radius: 20px;
+            padding: 1.45rem 1.5rem;
+            box-shadow: 0 8px 26px rgba(44, 89, 138, .045);
             height: 100%;
         }
-        .overview-tools h4 {
-            color: #fff;
-            margin: 0 0 0.45rem 0;
+        .overview-background h3 {
+            color: #214D7D !important;
+            font-size: 1.05rem;
+            margin: 0 0 .6rem;
         }
-        .overview-tools p {
-            color: #DCE5F1;
-            font-size: 0.88rem;
-            line-height: 1.5;
+        .overview-background p {
+            color: #597895;
+            line-height: 1.7;
+            font-size: .94rem;
             margin: 0;
         }
-        .overview-closing {
-            background: linear-gradient(120deg, #172B46, #28466A);
-            border-radius: 16px;
-            padding: 1.3rem 1.5rem;
-            margin-top: 1rem;
+        .overview-objective {
+            border: 1px solid #DCE9F7;
+            background: #FFFFFF;
+            border-radius: 17px;
+            padding: 1.15rem 1.2rem;
+            height: 100%;
+            box-shadow: 0 6px 20px rgba(46, 92, 145, .04);
         }
-        .overview-closing h3 {
-            color: #fff !important;
-            margin: 0 0 0.4rem 0;
+        .overview-objective .objective-index {
+            color: #62A6E6;
+            font-size: .75rem;
+            font-weight: 800;
+            letter-spacing: .08em;
+            margin-bottom: .45rem;
         }
-        .overview-closing p {
-            color: #DCE5F1;
-            margin: 0;
+        .overview-objective h3 {
+            color: #204B7B !important;
+            font-size: 1rem;
+            margin: 0 0 .4rem;
+        }
+        .overview-objective p {
+            color: #6A829B;
+            font-size: .88rem;
             line-height: 1.6;
+            margin: 0;
         }
-        @media (max-width: 768px) {
+        .journey-wrap {
+            border: 1px solid #DCE9F7;
+            border-radius: 22px;
+            padding: 1.25rem;
+            background:
+                radial-gradient(circle at 100% 0%, rgba(199, 231, 255, .55), transparent 34%),
+                linear-gradient(145deg, #FBFDFF, #F2F8FF);
+        }
+        .journey-flow {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: .85rem;
+        }
+        .journey-node {
+            position: relative;
+            background: rgba(255,255,255,.9);
+            border: 1px solid #DCE9F7;
+            border-radius: 16px;
+            padding: 1.05rem;
+            min-height: 140px;
+            box-shadow: 0 6px 16px rgba(45, 90, 140, .04);
+        }
+        .journey-node .node-number {
+            color: #68A9E5;
+            font-size: .72rem;
+            font-weight: 800;
+            letter-spacing: .1em;
+        }
+        .journey-node h3 {
+            color: #204B7B !important;
+            font-size: .98rem;
+            margin: .35rem 0 .35rem;
+        }
+        .journey-node p {
+            color: #7189A2;
+            font-size: .83rem;
+            line-height: 1.55;
+            margin: 0;
+        }
+        .journey-node.final {
+            background: linear-gradient(145deg, #EAF4FF, #DCEEFF);
+            border-color: #C8E1FA;
+        }
+        .overview-footer {
+            margin-top: 1.4rem;
+            padding: 1rem 1.2rem;
+            border-left: 3px solid #6AADE8;
+            background: #F3F8FE;
+            border-radius: 0 14px 14px 0;
+            color: #5A7897;
+            line-height: 1.65;
+            font-size: .9rem;
+        }
+        @media (max-width: 800px) {
+            .journey-flow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+        @media (max-width: 520px) {
+            .journey-flow { grid-template-columns: 1fr; }
             .overview-hero { padding: 1.6rem 1.25rem; }
-            .overview-hero h1 { font-size: 2rem; }
         }
         </style>
         """,
@@ -180,12 +187,38 @@ def _inject_overview_styles() -> None:
     )
 
 
-def _card(title: str, description: str, navy: bool = False) -> None:
-    variant = " navy" if navy else ""
+def _section(kicker: str, title: str, intro: str = "") -> None:
+    intro_html = f'<div class="overview-section-intro">{intro}</div>' if intro else ""
     st.markdown(
         f"""
-        <div class="overview-card{variant}">
-            <h4>{title}</h4>
+        <div class="overview-section">
+            <div class="overview-section-kicker">{kicker}</div>
+            <h2 class="overview-section-title">{title}</h2>
+            {intro_html}
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
+def _background_card(title: str, description: str) -> None:
+    st.markdown(
+        f"""
+        <div class="overview-background">
+            <h3>{title}</h3>
+            <p>{description}</p>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
+def _objective_card(number: str, title: str, description: str) -> None:
+    st.markdown(
+        f"""
+        <div class="overview-objective">
+            <div class="objective-index">{number}</div>
+            <h3>{title}</h3>
             <p>{description}</p>
         </div>
         """,
@@ -194,193 +227,103 @@ def _card(title: str, description: str, navy: bool = False) -> None:
 
 
 def render() -> None:
-    _inject_overview_styles()
-    page_header(
-        "Project Overview",
-        "Exploring Laptop Specifications, Pricing, and Relative Value.",
-    )
+    _inject_styles()
 
     st.markdown(
         """
-        <section class="overview-hero">
-            <div class="overview-hero-eyebrow">Data Exploration Project</div>
-            <h1>Laptop Analytics Dashboard</h1>
-            <h3>Exploring Laptop Specifications, Pricing, and Relative Value</h3>
-            <p>Explore the laptop market through data — uncover patterns in specifications,
-            pricing, brands, and technology to better understand how laptops differ
-            from one another.</p>
-        </section>
+        <div class="overview-page">
+            <section class="overview-hero">
+                <div class="overview-hero-tag">Pengantar Sains Data · Data Exploration</div>
+                <h1>Laptop Analytics Dashboard</h1>
+                <div class="hero-lead">Memahami pasar laptop melalui data, spesifikasi, dan harga.</div>
+                <div class="hero-copy">
+                    Mengeksplorasi beragam karakteristik laptop untuk melihat bagaimana spesifikasi,
+                    teknologi, dan harga membentuk perbedaan antarperangkat serta pola di pasar.
+                </div>
+            </section>
+        </div>
         """,
         unsafe_allow_html=True,
     )
 
-    _section_label("01 · Project Background")
-    st.markdown("## Finding the right laptop is more than comparing prices.")
-    st.markdown(
-        """
-        Laptop hadir dengan beragam konfigurasi spesifikasi, teknologi, dan rentang
-        harga. Setiap perangkat menawarkan kombinasi kemampuan yang berbeda, sehingga
-        membandingkan laptop tidak selalu sederhana hanya dengan melihat satu
-        spesifikasi atau harga jualnya.
-
-        Perbedaan prosesor, graphics processing unit (GPU), kapasitas memori,
-        penyimpanan, display, hingga fitur teknologi membuat karakteristik setiap
-        laptop menjadi multidimensional.
-
-        Melalui pendekatan data analytics, berbagai karakteristik tersebut dapat
-        dieksplorasi secara sistematis untuk memahami pola pasar, hubungan antara
-        spesifikasi dan harga, serta kesamaan karakteristik antarperangkat.
-        """
+    _section(
+        "01 · Latar Belakang",
+        "Memilih laptop bukan sekadar membandingkan harga.",
+        "Setiap laptop memiliki kombinasi spesifikasi, fitur, dan karakteristik yang berbeda. "
+        "Perbedaan tersebut membuat laptop tidak selalu dapat dibandingkan hanya melalui satu aspek.",
     )
 
     background_cols = st.columns(2, gap="medium")
     with background_cols[0]:
-        _card("Specifications", "Beragam kombinasi komponen dan fitur membentuk karakteristik setiap laptop.")
+        _background_card(
+            "Kompleksitas Spesifikasi",
+            "Prosesor, GPU, memori, penyimpanan, layar, dan fitur lainnya membentuk "
+            "karakteristik perangkat yang saling beragam.",
+        )
     with background_cols[1]:
-        _card("Pricing", "Harga berbeda antarperangkat, tetapi perbedaan harga belum menjelaskan seluruh kemampuan laptop.", navy=True)
-    background_cols = st.columns(2, gap="medium")
-    with background_cols[0]:
-        _card("Market Diversity", "Brand dan segmentasi produk menghadirkan beragam karakteristik dalam pasar laptop.", navy=True)
-    with background_cols[1]:
-        _card("Data Perspective", "Analisis multivariabel membantu melihat pola yang tidak terlihat melalui perbandingan sederhana.")
-
-    _section_label("02 · Project Objectives")
-    st.markdown("## Turning laptop data into meaningful insights.")
-    objective_cols = st.columns(2, gap="medium")
-    objectives = [
-        ("Explore the Market", "Memahami karakteristik pasar laptop melalui distribusi harga, brand, dan spesifikasi umum."),
-        ("Analyze Relationships", "Mengeksplorasi hubungan antara harga dan spesifikasi, serta pola antarvariabel laptop."),
-        ("Discover Segments", "Mengidentifikasi kelompok laptop berdasarkan kesamaan karakteristik spesifikasi."),
-        ("Evaluate Relative Value", "Mengeksplorasi perbandingan kemampuan spesifikasi laptop dengan posisi harga relatifnya."),
-    ]
-    for i, (title, desc) in enumerate(objectives):
-        with objective_cols[i % 2]:
-            _card(title, desc, navy=(i % 2 == 1))
-
-    _section_label("03 · Research Questions")
-    st.markdown("## Questions driving the analysis")
-    questions = [
-        ("Market & Pricing", "How is the laptop market structured in terms of price and product characteristics?"),
-        ("Specifications & Pricing", "How are laptop specifications associated with their prices?"),
-        ("Specification Patterns", "What patterns and relationships can be identified among laptop specifications?"),
-        ("Brand & Technology", "How do laptop brands differ in their specifications and technological characteristics?"),
-        ("Laptop Segmentation", "Can laptops be grouped according to similarities in their specifications?"),
-        ("Relative Value", "How does the specification profile of a laptop compare with its relative price position?"),
-    ]
-    for category, question in questions:
-        st.markdown(
-            f"""
-            <div class="overview-question">
-                <strong>{category}</strong>
-                <p>{question}</p>
-            </div>
-            """,
-            unsafe_allow_html=True,
+        _background_card(
+            "Perbedaan Harga dan Kemampuan",
+            "Harga menjadi salah satu pertimbangan dalam memilih laptop, tetapi perlu "
+            "dipahami bersama karakteristik dan kemampuan spesifikasi yang ditawarkan.",
         )
 
-    _section_label("04 · Dataset at a Glance")
-    st.markdown("## Exploring laptop specifications and market data")
-    st.markdown(
-        "Dataset awal proyek berasal dari Versus dan memuat informasi harga serta "
-        "karakteristik spesifikasi berbagai laptop."
+    _section(
+        "02 · Tujuan Proyek",
+        "Mengubah data menjadi pemahaman yang lebih bermakna.",
+        "Analisis dilakukan untuk mengeksplorasi pasar, memahami hubungan antarvariabel, "
+        "dan menemukan pola karakteristik laptop berdasarkan data.",
     )
-    kpi_cols = st.columns(3, gap="medium")
-    kpis = [
-        ("1,249", "Laptop Records", "Dataset awal"),
-        ("105", "Variables", "Dataset awal"),
-        ("Versus", "Data Source", "Sumber dataset"),
+
+    objectives = [
+        ("01", "Eksplorasi Pasar", "Memahami distribusi harga, karakteristik laptop, serta variasi produk di pasar."),
+        ("02", "Analisis Hubungan", "Mengeksplorasi hubungan antara harga, spesifikasi, dan karakteristik laptop lainnya."),
+        ("03", "Identifikasi Pola", "Menemukan pola dan kesamaan karakteristik antarperangkat melalui pendekatan analisis data."),
+        ("04", "Segmentasi Laptop", "Mengelompokkan laptop berdasarkan kemiripan karakteristik untuk melihat struktur kelompok perangkat."),
     ]
-    for col, (value, label, note) in zip(kpi_cols, kpis):
-        with col:
-            st.markdown(
-                f"""
-                <div class="overview-kpi">
-                    <div class="value">{value}</div>
-                    <div class="label">{label}</div>
-                    <div class="note">{note}</div>
-                </div>
-                """,
-                unsafe_allow_html=True,
-            )
-    st.caption("Angka dataset merupakan informasi awal dan akan diverifikasi kembali terhadap data yang digunakan pada pipeline final.")
+    objective_cols = st.columns(2, gap="medium")
+    for i, (number, title, description) in enumerate(objectives):
+        with objective_cols[i % 2]:
+            _objective_card(number, title, description)
 
-    data_categories = [
-        ("Processor & Graphics", "CPU, GPU, dan karakteristik komputasi"),
-        ("Memory & Storage", "RAM, kapasitas penyimpanan, dan konfigurasi memori"),
-        ("Display", "Karakteristik layar dan spesifikasi visual"),
-        ("Physical Characteristics", "Dimensi, berat, dan karakteristik fisik"),
-        ("Connectivity & Ports", "Konektivitas dan jenis port yang tersedia"),
-        ("Technology & Features", "Fitur teknologi dan karakteristik tambahan perangkat"),
-    ]
-    data_cols = st.columns(2, gap="medium")
-    for i, (title, description) in enumerate(data_categories):
-        with data_cols[i % 2]:
-            _card(title, description, navy=(i % 2 == 1))
-
-    st.info(
-        "Data tidak langsung digunakan begitu saja. Setiap variabel akan ditinjau "
-        "berdasarkan tipe, kelengkapan, definisi, serta kesesuaiannya dengan kebutuhan "
-        "analisis sebelum digunakan lebih lanjut."
+    _section(
+        "03 · Analytical Journey",
+        "Perjalanan analisis data",
+        "Analisis dilakukan secara bertahap, mulai dari memahami data hingga menyusun "
+        "kesimpulan berdasarkan hasil eksplorasi dan pemodelan.",
     )
 
-    _section_label("05 · Analytical Journey")
-    st.markdown("## A structured journey through laptop analytics")
-    st.markdown(
-        "Ikuti tahapan analisis untuk memahami data, mengeksplorasi pola, "
-        "menghasilkan insights, dan menyusun rekomendasi berdasarkan hasil."
-    )
     journey = [
-        ("01", "Data Overview", "Understand the dataset, its structure, and data quality."),
-        ("02", "Exploratory Data Analysis", "Explore market characteristics, price distributions, and specification patterns."),
-        ("03", "Data Preprocessing", "Prepare and transform data for analytical and modeling purposes."),
-        ("04", "Modeling", "Apply analytical methods to investigate specification patterns and groupings."),
-        ("05", "Key Insights", "Summarize the most meaningful findings from the analysis."),
-        ("06", "Conclusion & Recommendations", "Connect findings with practical interpretations and recommendations."),
+        ("01", "Data Overview", "Memahami struktur, karakteristik, dan kualitas dataset."),
+        ("02", "Exploratory Data Analysis", "Mengeksplorasi distribusi, karakteristik pasar, dan pola antarvariabel."),
+        ("03", "Data Preprocessing", "Menyiapkan data agar sesuai dengan kebutuhan analisis dan pemodelan."),
+        ("04", "Modeling", "Menerapkan metode analisis untuk mengidentifikasi pola dan kelompok laptop."),
+        ("05", "Key Insights", "Merangkum temuan utama yang diperoleh dari proses analisis."),
+        ("06", "Conclusion & Recommendations", "Menyusun kesimpulan dan rekomendasi berdasarkan temuan yang diperoleh."),
     ]
+
+    nodes = []
     for number, title, description in journey:
-        st.markdown(
+        final_class = " final" if number == "06" else ""
+        nodes.append(
             f"""
-            <div class="overview-journey">
-                <div class="step">STEP {number}</div>
-                <h4>{title}</h4>
+            <div class="journey-node{final_class}">
+                <div class="node-number">TAHAP {number}</div>
+                <h3>{title}</h3>
                 <p>{description}</p>
             </div>
-            """,
-            unsafe_allow_html=True,
+            """
         )
 
-    _section_label("06 · Interactive Tools")
-    st.markdown("## Go beyond the analysis")
     st.markdown(
-        "Explore laptop characteristics interactively and approach the data from your own perspective."
-    )
-    tool_cols = st.columns(3, gap="medium")
-    tools = [
-        ("Laptop Comparison", "Compare laptop specifications, prices, and characteristics side by side."),
-        ("Laptop Finder", "Explore laptops based on specification preferences and relative value."),
-        ("Cluster Explorer", "Explore laptop groups produced by clustering and understand each cluster's characteristics."),
-    ]
-    for col, (title, description) in zip(tool_cols, tools):
-        with col:
-            st.markdown(
-                f"""
-                <div class="overview-tools">
-                    <h4>{title}</h4>
-                    <p>{description}</p>
-                </div>
-                """,
-                unsafe_allow_html=True,
-            )
-
-    st.markdown(
-        """
-        <div class="overview-closing">
-            <h3>From data to exploration.</h3>
-            <p>A diverse laptop market creates a multidimensional comparison problem.
-            Through data exploration and analytical methods, we investigate how
-            specifications, prices, brands, and technologies relate to one another —
-            uncovering patterns, identifying groups, and transforming data into a
-            more meaningful laptop exploration experience.</p>
+        f"""
+        <div class="journey-wrap">
+            <div class="journey-flow">
+                {''.join(nodes)}
+            </div>
+        </div>
+        <div class="overview-footer">
+            Setiap tahapan saling terhubung. Interpretasi dan rekomendasi akan disusun
+            berdasarkan hasil analisis aktual, bukan asumsi awal.
         </div>
         """,
         unsafe_allow_html=True,
