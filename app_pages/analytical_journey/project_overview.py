@@ -424,11 +424,11 @@ def render():
 
     _inject_styles()
 
-    # -----------------------------------------------------
+        # -----------------------------------------------------
     # HERO
     # -----------------------------------------------------
 
-    st.markdown(
+    st.html(
         textwrap.dedent(
             """
             <div class="overview-hero">
@@ -440,7 +440,7 @@ def render():
 
                 <div class="hero-lead">
                     Memahami pasar laptop melalui data, spesifikasi, dan harga.
-                </div>
+        </div>
 
                 <div class="hero-copy">
                     Mengeksplorasi beragam karakteristik laptop untuk melihat
@@ -449,8 +449,7 @@ def render():
                 </div>
             </div>
             """
-        ),
-        unsafe_allow_html=True,
+        )
     )
 
     # -----------------------------------------------------

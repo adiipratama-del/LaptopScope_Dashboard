@@ -20,9 +20,9 @@ def inject_global_styles():
             display: none;
         }
 
-        /* Remove default top padding */
+        /* ===== PAGE SPACING ===== */
         .block-container {
-            padding-top: 1.5rem;
+            padding-top: 4rem;
             padding-bottom: 2rem;
             max-width: 1440px;
         }
@@ -79,10 +79,10 @@ def inject_global_styles():
 
         /* ===== RESPONSIVE ===== */
         @media (max-width: 768px) {
-            .block-container {
-                padding-top: 1rem;
-            }
+        .block-container {
+            padding-top: 3rem;
         }
+    }
         </style>
         """,
         unsafe_allow_html=True,
@@ -157,7 +157,7 @@ def navbar(journey_pages, tool_pages):
                 journey_pages["Key Insights"],
                 label="Insights",
             )
-            
+
 def page_header(title: str, subtitle: str | None = None) -> None:
     st.title(title)
     if subtitle:
