@@ -1,8 +1,9 @@
-
 from pathlib import Path
 
 import pandas as pd
 import streamlit as st
+
+from src.data.preprocessing import prepare_laptop_data
 
 
 # Menentukan direktori utama project
@@ -20,7 +21,7 @@ DATA_PATH = (
 @st.cache_data
 def load_laptop_data(path: str = str(DATA_PATH)) -> pd.DataFrame:
     """
-    Memuat dataset laptop dari file Excel.
+    Memuat dataset laptop mentah dari file Excel.
 
     Dataset mentah digunakan sebagai sumber utama
     dan tidak dimodifikasi secara langsung.
@@ -41,13 +42,17 @@ def load_laptop_data(path: str = str(DATA_PATH)) -> pd.DataFrame:
     return df
 
 
+@st.cache_data
 def get_laptop_data() -> pd.DataFrame | None:
     """
-    Mengembalikan dataset laptop.
-    Return None jika dataset belum tersedia.
+    Mengembalikan dataset laptop yang telah melalui preprocessing.
+
+    Fungsi ini merupakan interface utama untuk halaman analisis.
+    Mengembalikan None jika dataset belum tersedia.
     """
 
     try:
-        return load_laptop_data()
+        raw_df = load_laptop_data()
+        return prepare_laptop_data(raw_df)
     except FileNotFoundError:
         return None
