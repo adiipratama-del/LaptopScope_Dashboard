@@ -3,8 +3,7 @@ import streamlit as st
 import pandas as pd
 import plotly.express as px
 
-from src.data.loader import load_laptop_data
-from src.data.preprocessing import prepare_laptop_data
+from src.data.loader import get_laptop_data
 
 
 def render() -> None:
@@ -14,8 +13,10 @@ def render() -> None:
         "hardware specifications across brands."
     )
 
-    raw_df = load_laptop_data()
-    df = prepare_laptop_data(raw_df)
+    df = get_laptop_data()
+    if df is None:
+        st.error("Dataset tidak ditemukan. Pastikan file tersedia di folder data/raw/.")
+        return
 
     # Menyiapkan kolom numerik
     numeric_cols = [
