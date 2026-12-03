@@ -1,4 +1,6 @@
 
+import re
+
 import pandas as pd
 import streamlit as st
 
@@ -7,11 +9,67 @@ from src.data.loader import load_laptop_data
 from src.data.preprocessing import prepare_laptop_data
 from src.analysis.scoring import calculate_laptop_scores
 
-
 def format_price(value):
     """Mengatur format harga dalam Rupiah."""
+    if pd.isna(value):
+        return "-"
+
     return f"Rp {value:,.0f}".replace(",", ".")
 
+def format_laptop_name(name):
+    """
+    Membersihkan nama laptop untuk tampilan aplikasi.
+    Mempertahankan merek, seri, model, dan ukuran layar.
+    Dataset asli tidak diubah.
+    """
+    if pd.isna(name):
+        return "-"
+
+    clean_name = str(name).strip()
+
+    specification_pattern = (
+        r"\s+(?="
+        # Processor
+        r"Intel\s+(?:Core|Xeon|Celeron|Pentium)|"
+        r"AMD\s+(?:Ryzen|Athlon)|"
+        r"Qualcomm\s+Snapdragon|"
+        r"Apple\s+M\d+\b|"
+
+        # GPU
+        r"Nvidia\s+GeForce|"
+        r"NVIDIA\s+GeForce|"
+        r"GeForce\s+(?:RTX|GTX)|"
+        r"Radeon\s+(?:RX|Graphics)|"
+
+        # RAM dan storage
+        r"\d+\s*GB\s+RAM|"
+        r"\d+\s*(?:GB|TB)\s*(?:SSD|HDD)|"
+
+        # Fitur tambahan
+        r"Touch Bar\s*&\s*Touch ID|"
+
+        # Resolusi layar
+        r"WQHD|WUXGA|FHD|UHD|QHD"
+        r")"
+    )
+
+    clean_name = re.split(
+        specification_pattern,
+        clean_name,
+        maxsplit=1,
+        flags=re.IGNORECASE
+    )[0]
+
+    clean_name = re.sub(
+        r"\s+(?:WQHD|WUXGA(?:\s+Plus)?|"
+        r"FHD|UHD|QHD(?:\s+Plus)?)"
+        r"(?:\s+IPS)?$",
+        "",
+        clean_name,
+        flags=re.IGNORECASE
+    )
+
+    return clean_name.strip().rstrip("/").strip()
 
 def render() -> None:
     page_header(
@@ -27,11 +85,22 @@ def render() -> None:
             st.warning("Dataset laptop tidak tersedia.")
             return
 
-        # Menghitung skor seluruh laptop sebelum filtering
+        # Menghitung skor seluruh laptop sebelum filtering.
         df = calculate_laptop_scores(df)
+
+        # Nama khusus untuk tampilan.
+        df["nama_tampilan"] = df["nama_laptop"].apply(
+            format_laptop_name
+        )
 
     except FileNotFoundError:
         st.error("Dataset laptop tidak ditemukan.")
+        return
+
+    except KeyError as error:
+        st.error(
+            f"Kolom yang dibutuhkan tidak ditemukan: {error}"
+        )
         return
 
     # 2. Filter anggaran
@@ -49,7 +118,7 @@ def render() -> None:
     # 3. Filter spesifikasi minimum
     st.markdown("**Spesifikasi Minimum**")
 
-    col1, col2, col3 = st.columns(3)
+    col1, col2 = st.columns(2)
 
     with col1:
         min_ram = st.selectbox(
@@ -71,15 +140,6 @@ def render() -> None:
             index=0
         )
 
-    with col3:
-        min_cpu = st.number_input(
-            "CPU PassMark minimum",
-            min_value=0,
-            value=None,
-            placeholder="Masukkan CPU minimum...",
-            step=1000
-        )
-
     # 4. Filter data laptop
     filtered_df = df.copy()
 
@@ -98,16 +158,17 @@ def render() -> None:
             filtered_df["penyimpanan_internal_gb"] >= min_storage
         ]
 
-    if min_cpu is not None and min_cpu > 0:
-        filtered_df = filtered_df[
-            filtered_df["hasil_passmark"] >= min_cpu
-        ]
-
     # 5. Mengurutkan hasil berdasarkan Relative Value Score
     filtered_df = filtered_df.sort_values(
         by="relative_value_score",
-        ascending=False
+        ascending=False,
+        na_position="last"
     )
+
+    # Hanya laptop dengan skor lengkap yang masuk ranking.
+    ranked_df = filtered_df[
+        filtered_df["relative_value_score"].notna()
+    ].copy()
 
     # 6. Menampilkan hasil pencarian
     st.divider()
@@ -125,30 +186,56 @@ def render() -> None:
         )
         return
 
-    # 7. Menampilkan tabel hasil pencarian
-    display_df = filtered_df[
-        [
-            "nama_laptop",
-            "price",
-            "hasil_passmark",
-            "ram_gb",
-            "penyimpanan_internal_gb",
-            "specification_score",
-            "relative_value_score"
-        ]
-    ].copy()
+    # 7. Menyiapkan tabel hasil pencarian
+    display_columns = [
+        "nama_tampilan",
+        "price",
+        "kecepatan_cpu_ghz",
+        "thread_cpu_jumlah",
+        "ram_gb",
+        "penyimpanan_internal_gb",
+        "ukuran_layar_inch",
+        "resolusi",
+        "jenis_layar",
+        "berat_g",
+        "specification_score",
+        "relative_value_score"
+    ]
+
+    display_df = filtered_df[display_columns].copy()
 
     display_df = display_df.rename(
         columns={
-            "nama_laptop": "Nama Laptop",
+            "nama_tampilan": "Nama Laptop",
             "price": "Harga (Rp)",
-            "hasil_passmark": "CPU PassMark",
+            "kecepatan_cpu_ghz": "Kecepatan CPU (GHz)",
+            "thread_cpu_jumlah": "Thread CPU",
             "ram_gb": "RAM (GB)",
             "penyimpanan_internal_gb": "Storage (GB)",
+            "ukuran_layar_inch": "Ukuran Layar (Inch)",
+            "resolusi": "Resolusi",
+            "jenis_layar": "Jenis Layar",
+            "berat_g": "Berat (gram)",
             "specification_score": "Specification Score",
             "relative_value_score": "Relative Value Score"
         }
     )
+
+    display_df["Harga (Rp)"] = display_df["Harga (Rp)"].apply(
+        format_price
+    )
+
+    for column in [
+        "Specification Score",
+        "Relative Value Score"
+    ]:
+        display_df[column] = display_df[column].apply(
+            lambda value: (
+                "-"
+                if pd.isna(value)
+                else f"{value:.2f}"
+            )
+        )
 
     st.dataframe(
         display_df,
@@ -159,11 +246,20 @@ def render() -> None:
     # 8. Menampilkan rekomendasi laptop terbaik
     st.subheader("Rekomendasi Teratas")
 
-    top_laptop = filtered_df.iloc[0]
+    if ranked_df.empty:
+        st.warning(
+            "Laptop ditemukan, tetapi belum ada laptop dengan "
+            "skor lengkap untuk menentukan rekomendasi. "
+            "Laptop dengan skor tidak lengkap tetap ditampilkan "
+            "pada tabel hasil pencarian."
+        )
+        return
+
+    top_laptop = ranked_df.iloc[0]
 
     st.success(
         f"Laptop dengan Relative Value Score tertinggi: "
-        f"**{top_laptop['nama_laptop']}**"
+        f"**{top_laptop['nama_tampilan']}**"
     )
 
     col1, col2, col3 = st.columns(3)
@@ -188,5 +284,7 @@ def render() -> None:
 
     st.caption(
         "Rekomendasi diurutkan berdasarkan Relative Value Score "
-        "tertinggi dari seluruh laptop yang memenuhi kriteria."
+        "tertinggi dari laptop yang memiliki skor lengkap. "
+        "Laptop dengan skor tidak lengkap tetap ditampilkan "
+        "dalam tabel, tetapi tidak masuk pemeringkatan rekomendasi."
     )
