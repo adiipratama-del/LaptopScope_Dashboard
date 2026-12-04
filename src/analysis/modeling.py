@@ -12,8 +12,8 @@ from sklearn.metrics import silhouette_score
 # ==========================================
 
 FEATURE_COLUMNS = [
-    "hasil_passmark_tunggal",  # CPU PassMark
-    "hasil_passmark",          # GPU PassMark
+    "hasil_passmark_tunggal",  # CPU PassMark Single-Thread
+    "hasil_passmark",          # CPU PassMark Multi-Thread
     "ram_gb",
     "penyimpanan_internal_gb"
 ]
@@ -25,11 +25,7 @@ RANDOM_STATE = 42
 # 2. DATA VALIDATION
 # ==========================================
 
-def validate_features(
-    df: pd.DataFrame,
-    feature_columns: list[str] = FEATURE_COLUMNS
-):
-    """Memeriksa kesiapan data sebelum clustering."""
+def validate_features(df, feature_columns=FEATURE_COLUMNS):
 
     missing_columns = [
         col for col in feature_columns
@@ -41,21 +37,23 @@ def validate_features(
             f"Kolom tidak ditemukan: {missing_columns}"
         )
 
-    X = df[feature_columns].copy()
+    X = df[feature_columns].apply(
+        pd.to_numeric, errors="coerce"
+    )
 
     if X.isnull().any().any():
         raise ValueError(
-            "Terdapat missing values pada fitur clustering."
+            "Terdapat missing values atau nilai non-numerik."
         )
 
     if not np.isfinite(X.to_numpy(dtype=float)).all():
         raise ValueError(
-            "Terdapat nilai non-finite pada fitur clustering."
+            "Terdapat nilai non-finite."
         )
 
     if (X < 0).any().any():
         raise ValueError(
-            "Terdapat nilai negatif pada fitur clustering."
+            "Terdapat nilai negatif pada fitur."
         )
 
     if (X.nunique() <= 1).any():
@@ -67,62 +65,22 @@ def validate_features(
 
 
 # ==========================================
-# 3. K-MEANS MODELING
-# ==========================================
-
-def fit_kmeans(
-    df: pd.DataFrame,
-    feature_columns: list[str] = FEATURE_COLUMNS,
-    n_clusters: int = 2,
-    random_state: int = RANDOM_STATE,
-):
-    """Melakukan standardisasi dan fitting K-Means."""
-
-    X = validate_features(df, feature_columns)
-
-    if not 2 <= n_clusters < len(X):
-        raise ValueError(
-            "Jumlah cluster harus minimal 2 dan lebih kecil "
-            "dari jumlah observasi."
-        )
-
-    scaler = StandardScaler()
-    X_scaled = scaler.fit_transform(X)
-
-    model = KMeans(
-        n_clusters=n_clusters,
-        random_state=random_state,
-        n_init=10,
-    )
-
-    labels = model.fit_predict(X_scaled)
-    score = silhouette_score(X_scaled, labels)
-
-    return {
-        "labels": labels,
-        "model": model,
-        "scaler": scaler,
-        "silhouette": score,
-        "inertia": model.inertia_,
-        "feature_columns": feature_columns,
-    }
-
-
-# ==========================================
-# 4. MODEL EVALUATION
+# 3. MODEL EVALUATION
 # ==========================================
 
 def evaluate_kmeans(
-    df: pd.DataFrame,
-    feature_columns: list[str] = FEATURE_COLUMNS,
-    k_values: list[int] | None = None,
-    random_state: int = RANDOM_STATE,
+    df,
+    feature_columns=FEATURE_COLUMNS,
+    k_values=None,
+    random_state=RANDOM_STATE
 ):
-    """Membandingkan K-Means berdasarkan Inertia
-    dan Silhouette Score."""
+    """
+    Mengevaluasi beberapa jumlah cluster
+    menggunakan Inertia dan Silhouette Score.
+    """
 
     if k_values is None:
-        k_values = [2, 3, 4, 5, 6, 7, 8]
+        k_values = list(range(2, 9))
 
     X = validate_features(df, feature_columns)
 
@@ -139,7 +97,7 @@ def evaluate_kmeans(
         model = KMeans(
             n_clusters=k,
             random_state=random_state,
-            n_init=10,
+            n_init=10
         )
 
         labels = model.fit_predict(X_scaled)
@@ -156,38 +114,64 @@ def evaluate_kmeans(
 
 
 # ==========================================
+# 4. FIT FINAL K-MEANS
+# ==========================================
+
+def fit_kmeans(
+    df,
+    feature_columns=FEATURE_COLUMNS,
+    n_clusters=2,
+    random_state=RANDOM_STATE
+):
+
+    X = validate_features(df, feature_columns)
+
+    if not 2 <= n_clusters < len(X):
+        raise ValueError("Jumlah cluster tidak valid.")
+
+    scaler = StandardScaler()
+    X_scaled = scaler.fit_transform(X)
+
+    model = KMeans(
+        n_clusters=n_clusters,
+        random_state=random_state,
+        n_init=10
+    )
+
+    labels = model.fit_predict(X_scaled)
+
+    score = silhouette_score(X_scaled, labels)
+
+    return {
+        "labels": labels,
+        "model": model,
+        "scaler": scaler,
+        "silhouette": score,
+        "inertia": model.inertia_,
+        "feature_columns": feature_columns
+    }
+
+
+# ==========================================
 # 5. PRICE SEGMENTATION
 # ==========================================
 
 def add_price_segments(
-    df: pd.DataFrame,
-    labels: np.ndarray,
-    scaler: StandardScaler | None = None,
-    feature_columns: list[str] = FEATURE_COLUMNS,
-    price_column: str = "price",
+    df,
+    labels,
+    scaler=None,
+    feature_columns=FEATURE_COLUMNS,
+    price_column="price"
 ):
-    """
-    Membentuk empat kelompok laptop berdasarkan:
-    1. Cluster spesifikasi hasil K-Means.
-    2. Kategori harga berdasarkan median seluruh data.
-
-    Cluster dengan karakteristik spesifikasi lebih tinggi
-    diberi label Performance.
-    """
 
     if len(df) != len(labels):
-        raise ValueError(
-            "Jumlah label tidak sama dengan jumlah baris data."
-        )
+        raise ValueError("Jumlah label tidak sama dengan data.")
 
     if price_column not in df.columns:
-        raise ValueError(
-            f"Kolom harga '{price_column}' tidak ditemukan."
-        )
+        raise ValueError(f"Kolom {price_column} tidak ditemukan.")
 
     X = validate_features(df, feature_columns)
 
-    # Standardisasi fitur
     if scaler is None:
         scaler = StandardScaler()
         X_scaled = scaler.fit_transform(X)
@@ -200,14 +184,11 @@ def add_price_segments(
         index=df.index
     )
 
-    # Profil median setiap cluster dalam skala standar
     cluster_profile = scaled_df.groupby(
         pd.Series(labels, index=df.index)
     ).median()
 
-    # Menentukan cluster dengan spesifikasi relatif lebih tinggi
     cluster_strength = cluster_profile.mean(axis=1)
-
     high_cluster = cluster_strength.idxmax()
 
     result = df.copy()
@@ -219,19 +200,15 @@ def add_price_segments(
         "Standard"
     )
 
-    # Konversi harga menjadi numerik
     result[price_column] = pd.to_numeric(
         result[price_column],
         errors="coerce"
     )
 
-    # Median harga seluruh laptop yang memiliki harga valid
     median_price = result[price_column].median()
 
     if pd.isna(median_price):
-        raise ValueError(
-            "Tidak terdapat harga valid untuk menentukan median."
-        )
+        raise ValueError("Tidak terdapat harga valid.")
 
     result["kategori_harga"] = np.select(
         [
@@ -245,7 +222,6 @@ def add_price_segments(
         default="Premium"
     )
 
-    # Membentuk nama empat kelompok
     result["nama_cluster"] = np.where(
         result["kategori_harga"] == "Tidak Tersedia",
         "Harga Tidak Tersedia",
@@ -258,20 +234,14 @@ def add_price_segments(
 
 
 # ==========================================
-# 6. CLUSTER INTERPRETATION
+# 6. CLUSTER SUMMARY
 # ==========================================
 
 def summarize_clusters(
-    df: pd.DataFrame,
-    labels: np.ndarray,
-    feature_columns: list[str] = FEATURE_COLUMNS,
+    df,
+    labels,
+    feature_columns=FEATURE_COLUMNS
 ):
-    """Merangkum karakteristik masing-masing cluster."""
-
-    if len(df) != len(labels):
-        raise ValueError(
-            "Jumlah label tidak sama dengan jumlah baris data."
-        )
 
     data = df.copy()
     data["cluster"] = labels
@@ -292,24 +262,20 @@ def summarize_clusters(
 
 
 # ==========================================
-# 7. SAVE CLUSTER RESULTS
+# 7. SAVE RESULTS
 # ==========================================
 
 def save_cluster_results(
-    df: pd.DataFrame,
-    labels: np.ndarray,
-    output_path: str = "data/processed/clustered_laptops.csv",
-    scaler: StandardScaler | None = None,
+    df,
+    labels,
+    output_path="data/processed/clustered_laptops.csv",
+    scaler=None
 ):
-    """
-    Menyimpan dataset beserta hasil clustering
-    dan empat kelompok berdasarkan harga.
-    """
 
     result = add_price_segments(
         df=df,
         labels=labels,
-        scaler=scaler,
+        scaler=scaler
     )
 
     path = Path(output_path)
@@ -318,3 +284,53 @@ def save_cluster_results(
     result.to_csv(path, index=False)
 
     return result
+
+
+# ==========================================
+# 8. COMPLETE MODELING PIPELINE
+# ==========================================
+
+def run_clustering(
+    df,
+    n_clusters=2,
+    feature_columns=FEATURE_COLUMNS
+):
+    """
+    Menjalankan seluruh proses:
+    evaluasi -> fitting -> interpretasi -> penyimpanan.
+    """
+
+    evaluation = evaluate_kmeans(
+        df,
+        feature_columns=feature_columns
+    )
+
+    fitted = fit_kmeans(
+        df,
+        feature_columns=feature_columns,
+        n_clusters=n_clusters
+    )
+
+    clustered_data = save_cluster_results(
+        df=df,
+        labels=fitted["labels"],
+        scaler=fitted["scaler"]
+    )
+
+    summary = summarize_clusters(
+        df,
+        fitted["labels"],
+        feature_columns
+    )
+
+    return {
+        "evaluation": evaluation,
+        "model": fitted["model"],
+        "scaler": fitted["scaler"],
+        "labels": fitted["labels"],
+        "silhouette": fitted["silhouette"],
+        "inertia": fitted["inertia"],
+        "selected_k": n_clusters,
+        "clustered_data": clustered_data,
+        "summary": summary
+    }
