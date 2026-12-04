@@ -49,7 +49,7 @@ def render() -> None:
 
     if df is None:
         st.error("Dataset laptop tidak ditemukan.")
-    return
+        return
 
     # Validate required columns
     required_columns = ["nama_laptop", "brand", "price"]
@@ -419,20 +419,22 @@ def render() -> None:
         highest_median = reliable_brands.iloc[0]
         lowest_median = reliable_brands.iloc[-1]
 
-    st.info(
-        f"Berdasarkan median harga, {highest_median['brand']} "
-        f"memiliki median tertinggi sebesar "
-        f"{format_price(highest_median['median_price'])} "
-        f"dengan {int(highest_median['total_laptops'])} observasi. "
-        f"Sementara itu, {lowest_median['brand']} memiliki median "
-        f"terendah sebesar "
-        f"{format_price(lowest_median['median_price'])} "
-        f"dengan {int(lowest_median['total_laptops'])} observasi. "
-        "Perbedaan ini menunjukkan variasi tingkat harga antarbrand "
-        "dalam dataset. Namun, hasil perbandingan perlu "
-        "mempertimbangkan jumlah observasi setiap merek."
-    )
-
+        st.info(
+            f"Berdasarkan median harga, {highest_median['brand']} "
+            f"memiliki median tertinggi sebesar "
+            f"{format_price(highest_median['median_price'])} "
+            f"dengan {int(highest_median['total_laptops'])} observasi. "
+            f"Sementara itu, {lowest_median['brand']} memiliki median "
+            f"terendah sebesar "
+            f"{format_price(lowest_median['median_price'])} "
+            f"dengan {int(lowest_median['total_laptops'])} observasi. "
+            "Perbedaan ini menunjukkan variasi tingkat harga antarbrand "
+            "dalam dataset. Namun, hasil perbandingan perlu "
+            "mempertimbangkan jumlah observasi setiap merek."
+        )
+    else:
+        st.warning("Belum tersedia cukup data untuk membandingkan harga antarbrand.")
+    
     if len(reliable_brands) < total_brands:
         st.caption(
             f"{total_brands - len(reliable_brands)} merek dengan kurang "
