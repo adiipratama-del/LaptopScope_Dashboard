@@ -297,7 +297,7 @@ def run_clustering(
 ):
     """
     Menjalankan seluruh proses:
-    evaluasi -> fitting -> interpretasi -> penyimpanan.
+    evaluasi -> fitting -> interpretasi.
     """
 
     evaluation = evaluate_kmeans(
@@ -311,10 +311,11 @@ def run_clustering(
         n_clusters=n_clusters
     )
 
-    clustered_data = save_cluster_results(
+    clustered_data = add_price_segments(
         df=df,
         labels=fitted["labels"],
-        scaler=fitted["scaler"]
+        scaler=fitted["scaler"],
+        feature_columns=feature_columns
     )
 
     summary = summarize_clusters(
