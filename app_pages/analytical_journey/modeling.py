@@ -3,9 +3,8 @@ import streamlit as st
 import pandas as pd
 import numpy as np
 import plotly.express as px
-from pathlib import Path
-
 from src.analysis.modeling import run_clustering
+from src.data.loader import get_laptop_data
 
 
 # ==========================================
@@ -42,9 +41,6 @@ SPEC_COLORS = {
     "Standard": "#4C78A8",
     "Performance": "#59A96A"
 }
-
-DATA_PATH = Path("data/processed/clustered_laptops.csv")
-
 
 # ==========================================
 # 2. CUSTOM STYLING
@@ -199,16 +195,7 @@ def style_chart(fig, height=400):
 # 3. LOAD DATA AND RUN MODELING
 # ==========================================
 
-def load_modeling_data():
-
-    if not DATA_PATH.exists():
-        raise FileNotFoundError(
-            f"Dataset tidak ditemukan: {DATA_PATH}"
-        )
-
-    return pd.read_csv(DATA_PATH)
-
-
+@st.cache_data(show_spinner=False)
 def get_modeling_results(df):
 
     return run_clustering(
@@ -249,7 +236,13 @@ def render():
 
     try:
 
-        source_df = load_modeling_data()
+        source_df = get_laptop_data()
+
+        if source_df is None or source_df.empty:
+            st.error(
+                "Data laptop tidak tersedia. Periksa file sumber di folder data/raw/."
+            )
+            return
 
         required_columns = [
             "nama_laptop",
