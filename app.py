@@ -3,52 +3,45 @@ import streamlit as st
 from src.components.layout import apply_design_system, navbar
 from app_pages.analytical_journey import (
     project_overview,
-    data_overview,
     eda,
     preprocessing,
     modeling,
     key_insights,
-    conclusion,
 )
 from app_pages.interactive_tools import (
     laptop_comparison,
     laptop_finder,
-    cluster_explorer,
 )
 
+
+def render_preprocessing_eda() -> None:
+    """Temporary combined route; page content will be compacted in the next phase."""
+    preprocessing.render()
+    eda.render()
+
+
 st.set_page_config(
-    page_title="Laptop Analytics Dashboard",
+    page_title="LAPTOPSCOPE",
     page_icon="💻",
     layout="wide",
-    initial_sidebar_state="expanded",
+    initial_sidebar_state="collapsed",
 )
 
 apply_design_system()
 
-journey_pages = {
-    "Project Overview": st.Page(
-        project_overview.render,
-        title="Project Overview",
-        icon=":material/home:",
-        url_path="project-overview",
-    ),
-    "Data Overview": st.Page(
-        data_overview.render,
-        title="Data Overview",
-        icon=":material/table_chart:",
-        url_path="data-overview",
-    ),
-    "Exploratory Data Analysis": st.Page(
-        eda.render,
-        title="Exploratory Data Analysis",
+overview_page = st.Page(
+    project_overview.render,
+    title="Overview",
+    icon=":material/home:",
+    url_path="overview",
+)
+
+analysis_pages = {
+    "Preprocessing & EDA": st.Page(
+        render_preprocessing_eda,
+        title="Preprocessing & EDA",
         icon=":material/monitoring:",
-        url_path="eda",
-    ),
-    "Data Preprocessing": st.Page(
-        preprocessing.render,
-        title="Data Preprocessing",
-        icon=":material/cleaning_services:",
-        url_path="data-preprocessing",
+        url_path="preprocessing-eda",
     ),
     "Modeling": st.Page(
         modeling.render,
@@ -56,21 +49,9 @@ journey_pages = {
         icon=":material/psychology:",
         url_path="modeling",
     ),
-    "Key Insights": st.Page(
-        key_insights.render,
-        title="Key Insights",
-        icon=":material/lightbulb:",
-        url_path="key-insights",
-    ),
-    "Conclusion & Recommendations": st.Page(
-        conclusion.render,
-        title="Conclusion & Recommendations",
-        icon=":material/flag:",
-        url_path="conclusion",
-    ),
 }
 
-tool_pages = {
+explore_pages = {
     "Laptop Comparison": st.Page(
         laptop_comparison.render,
         title="Laptop Comparison",
@@ -83,22 +64,32 @@ tool_pages = {
         icon=":material/search:",
         url_path="laptop-finder",
     ),
-    "Cluster Explorer": st.Page(
-        cluster_explorer.render,
-        title="Cluster Explorer",
-        icon=":material/hub:",
-        url_path="cluster-explorer",
-    ),
 }
+
+insights_page = st.Page(
+    key_insights.render,
+    title="Insights",
+    icon=":material/lightbulb:",
+    url_path="insights",
+)
 
 page = st.navigation(
     {
-        "ANALYTICAL JOURNEY": list(journey_pages.values()),
-        "INTERACTIVE TOOLS": list(tool_pages.values()),
+        "LAPTOPSCOPE": [
+            overview_page,
+            *analysis_pages.values(),
+            *explore_pages.values(),
+            insights_page,
+        ]
     },
     position="hidden",
 )
 
-navbar(journey_pages, tool_pages)
+navbar(
+    overview_page=overview_page,
+    analysis_pages=analysis_pages,
+    explore_pages=explore_pages,
+    insights_page=insights_page,
+)
 
 page.run()
