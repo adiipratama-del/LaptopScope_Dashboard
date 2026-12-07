@@ -1,290 +1,132 @@
-
-import re
-
+"""Page 05 — compact, interactive laptop discovery; scoring stays dataset-wide."""
+from pathlib import Path
+import base64
+import html
+import math
+import numpy as np
 import pandas as pd
 import streamlit as st
-
-from src.components.layout import page_header
-from src.data.loader import load_laptop_data
-from src.data.preprocessing import prepare_laptop_data
+from src.components.dashboard import _data
 from src.analysis.scoring import calculate_laptop_scores
 
-def format_price(value):
-    """Mengatur format harga dalam Rupiah."""
-    if pd.isna(value):
-        return "-"
+ASSETS = Path(__file__).resolve().parents[2] / 'assets'
+SORTS = {'Nilai relatif tertinggi': ('relative_value_score', False), 'Harga terendah': ('price', True), 'Spesifikasi tertinggi': ('specification_score', False)}
+# Editable heuristic minimums, not validated application requirements.
+PRESETS = {'Semua kebutuhan': (0,0), 'Kuliah & kerja': (8,256), 'Programming': (16,512), 'Desain kreatif': (16,512), 'Gaming': (16,512)}
 
-    return f"Rp {value:,.0f}".replace(",", ".")
 
-def format_laptop_name(name):
-    """
-    Membersihkan nama laptop untuk tampilan aplikasi.
-    Mempertahankan merek, seri, model, dan ukuran layar.
-    Dataset asli tidak diubah.
-    """
-    if pd.isna(name):
-        return "-"
+def esc(x): return html.escape(str(x), quote=True)
+def fmt(x, n=0):
+    return '—' if pd.isna(x) else f'{float(x):,.{n}f}'.replace(',','_').replace('.',',').replace('_','.')
+def money(x): return '—' if pd.isna(x) else 'Rp'+fmt(x/1e6,2)+' jt'
+def score(x): return ('+' if pd.notna(x) and x>0 else '')+fmt(x,2)
+def svg_img(body, viewbox, cls, alt=''):
+    svg=f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{viewbox}" font-family="Arial,sans-serif" font-size="12" fill="#526583">{body}</svg>'
+    return f'<img class="{cls}" src="data:image/svg+xml;base64,{base64.b64encode(svg.encode()).decode()}" alt="{esc(alt)}"/>'
+def icon(name):
+    paths={'laptop':'<rect x="4" y="4" width="16" height="12" rx="2"/><path d="m4 17-2 4h20l-2-4"/>','tag':'<path d="M3 3h8l10 10-8 8L3 11V3Z"/><circle cx="8" cy="8" r="1"/>','star':'<path d="m12 2 3 7 8 1-6 5 2 8-7-4-7 4 2-8-6-5 8-1z"/>','bulb':'<path d="M9 18h6m-5 4h4M8 15a7 7 0 1 1 8 0l-1 3H9z"/>'}
+    return svg_img(f'<g fill="none" stroke="{"#FFE096" if name=="bulb" else "#1951FC"}" stroke-width="1.8" stroke-linejoin="round">{paths[name]}</g>','0 0 24 24','lf-icon')
+def art(i):
+    color=['#1951FC','#3781FC','#8260D8'][i%3]
+    return svg_img(f'<defs><linearGradient id="g" x2="1" y2="1"><stop stop-color="#03195B"/><stop offset="1" stop-color="{color}"/></linearGradient></defs><rect x="32" y="4" width="116" height="66" rx="4" fill="#172944"/><rect x="36" y="8" width="108" height="58" rx="2" fill="url(#g)"/><path d="M36 60Q85 15 144 44V66H36" fill="#78B9F9" opacity=".45"/><path d="M32 70H148L175 80H5Z" fill="#879AB9"/><path d="M76 74H104L109 77H71Z" fill="#DCE7F5"/>','0 0 180 82','lf-art','Ilustrasi laptop generik')
 
-    clean_name = str(name).strip()
+@st.cache_data(show_spinner=False)
+def scored_data(df):
+    df=df.reset_index(drop=True).copy()
+    for col in ['price','ram_gb','penyimpanan_internal_gb','hasil_passmark']:
+        df[col]=pd.to_numeric(df[col],errors='coerce')
+    return calculate_laptop_scores(df)
 
-    specification_pattern = (
-        r"\s+(?="
-        # Processor
-        r"Intel\s+(?:Core|Xeon|Celeron|Pentium)|"
-        r"AMD\s+(?:Ryzen|Athlon)|"
-        r"Qualcomm\s+Snapdragon|"
-        r"Apple\s+M\d+\b|"
 
-        # GPU
-        r"Nvidia\s+GeForce|"
-        r"NVIDIA\s+GeForce|"
-        r"GeForce\s+(?:RTX|GTX)|"
-        r"Radeon\s+(?:RX|Graphics)|"
+def filter_data(df, query='', brand='Semua brand', budget=0, ram=0, storage=0, sort='Nilai relatif tertinggi'):
+    mask=df.price.notna() & (df.price>0)
+    if query.strip():
+        mask &= (df.nama_laptop.astype('string').str.contains(query.strip(),case=False,regex=False,na=False) | df.brand.astype('string').str.contains(query.strip(),case=False,regex=False,na=False))
+    if brand!='Semua brand': mask &= df.brand.eq(brand).fillna(False)
+    if budget>0: mask &= df.price.le(budget*1e6)
+    if ram>0: mask &= df.ram_gb.ge(ram).fillna(False)
+    if storage>0: mask &= df.penyimpanan_internal_gb.ge(storage).fillna(False)
+    col,asc=SORTS[sort]
+    return df.loc[mask].sort_values(col,ascending=asc,na_position='last',kind='stable')
 
-        # RAM dan storage
-        r"\d+\s*GB\s+RAM|"
-        r"\d+\s*(?:GB|TB)\s*(?:SSD|HDD)|"
 
-        # Fitur tambahan
-        r"Touch Bar\s*&\s*Touch ID|"
+def best_value(df):
+    valid=df.dropna(subset=['relative_value_score'])
+    return None if valid.empty else valid.loc[valid.relative_value_score.idxmax()]
 
-        # Resolusi layar
-        r"WQHD|WUXGA|FHD|UHD|QHD"
-        r")"
-    )
 
-    clean_name = re.split(
-        specification_pattern,
-        clean_name,
-        maxsplit=1,
-        flags=re.IGNORECASE
-    )[0]
+def scatter(df, top):
+    v=df.dropna(subset=['price','specification_score'])
+    if v.empty: return '<div class="lf-empty-chart">Tidak ada laptop dengan skor spesifikasi tersedia.</div>'
+    xmax=max(10,math.ceil(float(v.price.max())/1e7)*10)
+    x0,y0,w,h=48,12,432,140
+    out=[]
+    for tick in [0,25,50,75,100]:
+        y=y0+h-tick/100*h
+        out.append(f'<path d="M{x0} {y}H{x0+w}" stroke="#E5EDF8"/><text x="{x0-7}" y="{y+4}" text-anchor="end">{tick}</text>')
+    for t in np.linspace(0,xmax,5):
+        x=x0+t/xmax*w
+        out.append(f'<text x="{x}" y="{y0+h+16}" text-anchor="middle">{fmt(t,0)}</text>')
+    out.append(f'<path d="M{x0} {y0}V{y0+h}H{x0+w}" fill="none" stroke="#A6B9D2"/>')
+    for _,r in v.iterrows():
+        x=x0+r.price/1e6/xmax*w; y=y0+h-r.specification_score/100*h
+        out.append(f'<circle cx="{x:.2f}" cy="{y:.2f}" r="2.4" fill="#78B9F9" opacity=".55"/>')
+    if top is not None and pd.notna(top.specification_score):
+        x=x0+top.price/1e6/xmax*w; y=y0+h-top.specification_score/100*h
+        out.append(f'<circle cx="{x:.2f}" cy="{y:.2f}" r="5.5" fill="#0B2CB1" stroke="white" stroke-width="1.5"/>')
+    out.append('<text x="264" y="187" text-anchor="middle">Harga (Rp juta)</text><text transform="translate(12 82) rotate(-90)" text-anchor="middle">Skor spesifikasi</text>')
+    return svg_img(''.join(out),'0 0 500 193','lf-chart','Scatter harga dan skor spesifikasi; titik biru tua menunjukkan nilai relatif tertinggi.')
 
-    clean_name = re.sub(
-        r"\s+(?:WQHD|WUXGA(?:\s+Plus)?|"
-        r"FHD|UHD|QHD(?:\s+Plus)?)"
-        r"(?:\s+IPS)?$",
-        "",
-        clean_name,
-        flags=re.IGNORECASE
-    )
 
-    return clean_name.strip().rstrip("/").strip()
+def header():
+    return '<header class="lf-header"><div><div class="lf-crumb">Explore / Laptop Finder</div><h1>Laptop <em>Finder</em></h1><p>Temukan laptop sesuai kebutuhan, spesifikasi, dan anggaran.</p></div><div class="lf-header-tag">'+icon('laptop')+' Pencarian berbasis data</div></header>'
 
-def render() -> None:
-    page_header(
-        "Laptop Finder",
-        "Temukan laptop yang sesuai dengan anggaran dan kebutuhan spesifikasi."
-    )
+def kpi(sym,val,label): return f'<div class="lf-kpi"><span>{icon(sym)}</span><div><b>{esc(val)}</b><small>{esc(label)}</small></div></div>'
 
-    # 1. Memuat dan mempersiapkan dataset
-    try:
-        df = prepare_laptop_data(load_laptop_data())
+def results_html(df, sort):
+    best=best_value(df)
+    price_range='—' if df.empty else money(df.price.min())+' – '+money(df.price.max())
+    kpis=kpi('laptop',fmt(len(df)),'Laptop ditemukan')+kpi('tag',price_range,'Rentang harga')+kpi('star',score(best.relative_value_score) if best is not None else '—','Nilai relatif tertinggi')
+    cards=[]
+    for i,(_,r) in enumerate(df.head(3).iterrows()):
+        cards.append(f'<article class="lf-product"><div class="lf-product-top"><span>#{i+1}</span><span>{esc(r.brand)}</span></div>{art(i)}<div class="lf-name" title="{esc(r.nama_laptop)}">{esc(r.nama_laptop)}</div><strong class="lf-price">{money(r.price)}</strong><div class="lf-spec">RAM {fmt(r.ram_gb)} GB · Storage {fmt(r.penyimpanan_internal_gb)} GB</div><div class="lf-spec">CPU PassMark {fmt(r.hasil_passmark)}</div><div class="lf-scores"><span>Spesifikasi <b>{fmt(r.specification_score,1)}</b></span><span>Nilai relatif <b>{score(r.relative_value_score)}</b></span></div></article>')
+    if not cards: cards=['<div class="lf-empty">Tidak ada laptop yang memenuhi filter. Longgarkan anggaran atau spesifikasi.</div>']
+    if best is None:
+        insight='<h2>Belum ada rekomendasi nilai relatif.</h2><p>Ubah filter atau periksa spesifikasi mentah. Skor yang tidak tersedia tidak dianggap nol.</p>'
+    else:
+        insight=f'<h2>{esc(best.nama_laptop)}</h2><div class="lf-insight-value"><b>{score(best.relative_value_score)}</b><span>Relative Value Score<br/>{money(best.price)}</span></div><p>Nilai relatif tertinggi di antara hasil filter, bukan jaminan pilihan terbaik untuk semua kebutuhan.</p>'
+    return f'<div class="lf-results"><div class="lf-kpis">{kpis}</div><section class="lf-card"><div class="lf-card-head"><h2>Rekomendasi Laptop</h2><small>{esc(sort)}</small></div><div class="lf-products">{"".join(cards)}</div><div class="lf-caption">Menampilkan {min(3,len(df))} dari {fmt(len(df))} hasil · Ilustrasi generik, bukan foto produk aktual.</div></section><div class="lf-bottom"><section class="lf-card lf-scatter"><h2>Harga vs Skor Spesifikasi</h2>{scatter(df,best)}<div class="lf-caption"><span class="lf-dot"></span> Nilai relatif tertinggi · {fmt(df.specification_score.notna().sum())} laptop berskor</div></section><section class="lf-insight"><div class="lf-insight-tag">{icon("bulb")} Key Insight</div>{insight}<a href="laptop-comparison" target="_self">Bandingkan laptop →</a></section></div></div>'
 
-        if df.empty:
-            st.warning("Dataset laptop tidak tersedia.")
-            return
 
-        # Menghitung skor seluruh laptop sebelum filtering.
-        df = calculate_laptop_scores(df)
-
-        # Nama khusus untuk tampilan.
-        df["nama_tampilan"] = df["nama_laptop"].apply(
-            format_laptop_name
-        )
-
-    except FileNotFoundError:
-        st.error("Dataset laptop tidak ditemukan.")
-        return
-
-    except KeyError as error:
-        st.error(
-            f"Kolom yang dibutuhkan tidak ditemukan: {error}"
-        )
-        return
-
-    # 2. Filter anggaran
-    st.subheader("Atur Kebutuhan Laptop")
-
-    budget = st.number_input(
-        "Anggaran maksimum (Rp)",
-        min_value=int(df["price"].min()),
-        max_value=int(df["price"].max()),
-        value=None,
-        placeholder="Masukkan anggaran maksimum...",
-        step=1000000
-    )
-
-    # 3. Filter spesifikasi minimum
-    st.markdown("**Spesifikasi Minimum**")
-
-    col1, col2 = st.columns(2)
-
-    with col1:
-        min_ram = st.selectbox(
-            "RAM minimum (GB)",
-            options=[None, 4, 8, 16, 32, 64, 128],
-            format_func=lambda x: (
-                "Pilih RAM minimum" if x is None else str(x)
-            ),
-            index=0
-        )
-
-    with col2:
-        min_storage = st.selectbox(
-            "Storage minimum (GB)",
-            options=[None, 128, 256, 512, 1024, 2048, 4096],
-            format_func=lambda x: (
-                "Pilih Storage minimum" if x is None else str(x)
-            ),
-            index=0
-        )
-
-    # 4. Filter data laptop
-    filtered_df = df.copy()
-
-    if budget is not None:
-        filtered_df = filtered_df[
-            filtered_df["price"] <= budget
-        ]
-
-    if min_ram is not None:
-        filtered_df = filtered_df[
-            filtered_df["ram_gb"] >= min_ram
-        ]
-
-    if min_storage is not None:
-        filtered_df = filtered_df[
-            filtered_df["penyimpanan_internal_gb"] >= min_storage
-        ]
-
-    # 5. Mengurutkan hasil berdasarkan Relative Value Score
-    filtered_df = filtered_df.sort_values(
-        by="relative_value_score",
-        ascending=False,
-        na_position="last"
-    )
-
-    # Hanya laptop dengan skor lengkap yang masuk ranking.
-    ranked_df = filtered_df[
-        filtered_df["relative_value_score"].notna()
-    ].copy()
-
-    # 6. Menampilkan hasil pencarian
-    st.divider()
-    st.subheader("Hasil Pencarian")
-
-    st.metric(
-        "Laptop yang Memenuhi Kriteria",
-        f"{len(filtered_df)} laptop"
-    )
-
-    if filtered_df.empty:
-        st.warning(
-            "Tidak ditemukan laptop yang memenuhi kriteria. "
-            "Coba naikkan anggaran atau turunkan spesifikasi minimum."
-        )
-        return
-
-    # 7. Menyiapkan tabel hasil pencarian
-    display_columns = [
-        "nama_tampilan",
-        "price",
-        "kecepatan_cpu_ghz",
-        "thread_cpu_jumlah",
-        "ram_gb",
-        "penyimpanan_internal_gb",
-        "ukuran_layar_inch",
-        "resolusi",
-        "jenis_layar",
-        "berat_g",
-        "specification_score",
-        "relative_value_score"
-    ]
-
-    display_df = filtered_df[display_columns].copy()
-
-    display_df = display_df.rename(
-        columns={
-            "nama_tampilan": "Nama Laptop",
-            "price": "Harga (Rp)",
-            "kecepatan_cpu_ghz": "Kecepatan CPU (GHz)",
-            "thread_cpu_jumlah": "Thread CPU",
-            "ram_gb": "RAM (GB)",
-            "penyimpanan_internal_gb": "Storage (GB)",
-            "ukuran_layar_inch": "Ukuran Layar (Inch)",
-            "resolusi": "Resolusi",
-            "jenis_layar": "Jenis Layar",
-            "berat_g": "Berat (gram)",
-            "specification_score": "Specification Score",
-            "relative_value_score": "Relative Value Score"
-        }
-    )
-
-    display_df["Harga (Rp)"] = display_df["Harga (Rp)"].apply(
-        format_price
-    )
-
-    for column in [
-        "Specification Score",
-        "Relative Value Score"
-    ]:
-        display_df[column] = display_df[column].apply(
-            lambda value: (
-                "-"
-                if pd.isna(value)
-                else f"{value:.2f}"
-            )
-        )
-
-    st.dataframe(
-        display_df,
-        use_container_width=True,
-        hide_index=True
-    )
-
-    # 8. Menampilkan rekomendasi laptop terbaik
-    st.subheader("Rekomendasi Teratas")
-
-    if ranked_df.empty:
-        st.warning(
-            "Laptop ditemukan, tetapi belum ada laptop dengan "
-            "skor lengkap untuk menentukan rekomendasi. "
-            "Laptop dengan skor tidak lengkap tetap ditampilkan "
-            "pada tabel hasil pencarian."
-        )
-        return
-
-    top_laptop = ranked_df.iloc[0]
-
-    st.success(
-        f"Laptop dengan Relative Value Score tertinggi: "
-        f"**{top_laptop['nama_tampilan']}**"
-    )
-
-    col1, col2, col3 = st.columns(3)
-
-    with col1:
-        st.metric(
-            "Harga",
-            format_price(top_laptop["price"])
-        )
-
-    with col2:
-        st.metric(
-            "Specification Score",
-            f"{top_laptop['specification_score']:.2f}"
-        )
-
-    with col3:
-        st.metric(
-            "Relative Value Score",
-            f"{top_laptop['relative_value_score']:.2f}"
-        )
-
-    st.caption(
-        "Rekomendasi diurutkan berdasarkan Relative Value Score "
-        "tertinggi dari laptop yang memiliki skor lengkap. "
-        "Laptop dengan skor tidak lengkap tetap ditampilkan "
-        "dalam tabel, tetapi tidak masuk pemeringkatan rekomendasi."
-    )
+def render():
+    df=scored_data(_data())
+    css=(ASSETS/'finder.css').read_text(encoding='utf-8')
+    with st.container(key='finder-page'):
+        st.html(f'<style>{css}</style>'+header())
+        left,right=st.columns([.29,.71],gap='small')
+        with left:
+            with st.container(key='finder-filters'):
+                st.html('<div class="lf-filter-title">Preferensi Laptop</div>')
+                usage=st.selectbox('Kebutuhan penggunaan',list(PRESETS),key='lf_usage')
+                # Reset only editable suggested thresholds when the preset changes.
+                if st.session_state.get('lf_last_usage')!=usage:
+                    st.session_state['lf_ram'],st.session_state['lf_storage']=PRESETS[usage]
+                    st.session_state['lf_last_usage']=usage
+                query=st.text_input('Cari nama laptop',placeholder='Contoh: ThinkPad',key='lf_query')
+                budget=st.number_input('Anggaran maksimum (Rp juta)',min_value=0.0,value=30.0,step=1.0,key='lf_budget',help='0 berarti tanpa batas anggaran.')
+                brand=st.selectbox('Brand',['Semua brand']+sorted(df.brand.dropna().astype(str).unique().tolist()),key='lf_brand')
+                c1,c2=st.columns(2,gap='small')
+                with c1:
+                    ram=st.selectbox('RAM min. (GB)',[0,4,8,16,32,64,128],format_func=lambda v:'Semua' if v==0 else str(v),key='lf_ram')
+                with c2:
+                    storage=st.selectbox('Storage min. (GB)',[0,128,256,512,1024,2048,4096],format_func=lambda v:'Semua' if v==0 else str(v),key='lf_storage')
+                sort=st.selectbox('Urutkan berdasarkan',list(SORTS),key='lf_sort')
+                st.html('<p class="lf-filter-note">Preset hanya saran minimum RAM dan storage, bukan uji kompatibilitas aplikasi atau game. Filter berlaku otomatis.</p>')
+                filtered=filter_data(df,query,brand,budget,ram,storage,sort)
+                with st.popover('Lihat seluruh hasil & metode',use_container_width=True):
+                    st.caption('Skor dihitung terhadap seluruh dataset, sebelum filter. Relative Value Score = Specification Score − persentil harga (−100 hingga +100). GPU Proxy bukan benchmark. Skor kosong tidak diranking sebagai nol.')
+                    cols=['nama_laptop','brand','price','ram_gb','penyimpanan_internal_gb','specification_score','relative_value_score']
+                    st.dataframe(filtered[cols],hide_index=True,height=280,use_container_width=True)
+                    st.download_button('Unduh hasil CSV',filtered[cols].to_csv(index=False).encode('utf-8-sig'),'laptopscope_finder.csv','text/csv',key='lf_download')
+        with right:
+            st.html(results_html(filtered,sort))

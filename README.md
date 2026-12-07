@@ -1,123 +1,66 @@
-# Laptop Analytics Dashboard
+# LAPTOPSCOPE — Laptop Price & Specification Analytics
 
-Starter project untuk dashboard analisis harga dan spesifikasi laptop.
+Proyek akademik Pengantar Sains Data (PSD), IPB University. Dashboard berbasis Streamlit untuk eksplorasi harga, spesifikasi, segmentasi dan nilai relatif laptop pada dataset Versus.
 
-## 1. Prasyarat
+## Menjalankan aplikasi
 
-- Windows 10/11
-- Python 3.11 (disarankan agar versi lokal dan deployment seragam)
-- VS Code
-- Git
-
-Pastikan Python dapat dipanggil dari PowerShell:
+Buka folder utama yang berisi `app.py` di VS Code (bukan folder proyek bersarang). Jika virtual environment sebelumnya masih berfungsi, gunakan environment itu tanpa membuat ulang atau menginstal ulang library.
 
 ```powershell
-python --version
+.\.venv\Scripts\python.exe -m streamlit run app.py
 ```
 
-## 2. Buka project
-
-1. Ekstrak ZIP ini.
-2. Buka VS Code.
-3. Pilih **File > Open Folder**.
-4. Pilih folder `Laptop-Analytics-Dashboard-Starter`.
-5. Buka terminal VS Code melalui **Terminal > New Terminal**.
-
-## 3. Buat virtual environment
-
-Jalankan satu per satu di terminal PowerShell:
+Jika belum punya environment, contoh instalasi di Windows dengan Python 3.12 (atau gunakan Python 3.14 yang telah berhasil dipakai pada pengujian lokal proyek):
 
 ```powershell
-python -m venv .venv
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m streamlit run app.py
 ```
 
-Aktifkan:
+Ganti `-3.12` dengan `-3.14` bila interpreter yang tersedia adalah 3.14. Untuk folder environment bernama `venv`, ganti `.venv` pada perintah dengan `venv`. Buka URL yang ditampilkan terminal melalui Chrome/Edge pada zoom 100%.
+
+## Enam halaman
+
+| Halaman | Isi |
+| --- | --- |
+| Overview | Gambaran dataset, harga, dan brand |
+| Preprocessing & EDA | Kualitas data, distribusi, median harga per brand, korelasi |
+| Modeling | K-Means spesifikasi, segmentasi harga, evaluasi |
+| Laptop Comparison | Perbandingan dua laptop dan skor relatif |
+| Laptop Finder | Filter, pengurutan, rekomendasi dan CSV |
+| Key Insights & Recommendations | Sintesis temuan dan keterbatasan |
+
+## Struktur aktif
+
+- `app.py`: konfigurasi, navigasi enam halaman.
+- `app_pages/`: modul halaman; halaman analisis lama yang tidak terhubung tetap disimpan sebagai referensi.
+- `src/data/`: loader Excel dan preprocessing.
+- `src/analysis/`: K-Means dan scoring.
+- `src/components/`: layout, navbar, helper.
+- `assets/`: global CSS, enam CSS halaman, logo, favicon, ilustrasi.
+- `data/raw/Harga_Laptop_dan_Spesifikasi_Versus.xlsx`: sumber data utama.
+- `_legacy/`: backup kode awal.
+- `laptop-analytics-dashboard/`: proyek bersarang yang sengaja tidak diubah.
+- `tests/check_analysis.py`: pengujian fungsi dan HTML, bukan pengujian widget browser.
+
+## Pengujian
 
 ```powershell
-.venv\Scripts\Activate.ps1
+.\.venv\Scripts\python.exe tests/check_analysis.py
 ```
 
-Jika PowerShell memblokir aktivasi script, jalankan perintah berikut hanya untuk terminal yang sedang dibuka:
+Lihat `PHASE_09_TEST_REPORT.md` untuk hasil pengujian, batasannya, serta checklist visual/interaksi yang perlu dilakukan di browser. Gunakan viewport desktop sekitar 1600×840 dan 1366×650 (area halaman browser, bukan resolusi monitor). Pada viewport lebih kecil scrolling boleh terjadi agar isi tidak terpotong.
 
-```powershell
-Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
-```
+## Deployment
 
-Kemudian ulangi:
+1. Pastikan aplikasi bekerja di environment lokal. Jalankan `python -m pip check` dan simpan versi dependencies yang benar-benar terpasang (`python -m pip freeze`).
+2. Commit/push source aktif, `requirements.txt`, folder `.streamlit`, `assets`, `src`, `app_pages` dan dataset Excel ke repository yang memang dimaksudkan untuk deployment. Jangan unggah virtual environment, cache, atau rahasia. Periksa izin distribusi data Versus sebelum membuat repository publik. Proyek bersarang tidak diperlukan oleh aplikasi utama.
+3. Buat aplikasi di Streamlit Community Cloud menggunakan repository/branch tersebut dengan entry point `app.py` pada root repository. Pilih versi Python yang didukung platform dan cocok dengan dependencies. Versi Python 3.12 atau 3.14 perlu dikonfirmasi sesuai environment deployment; runtime Cloud belum diuji.
+4. Periksa log instalasi dan jalankan checklist browser pada URL hasil deployment. Tidak ada asumsi bahwa hasil localhost menjamin deployment berhasil.
 
-```powershell
-.venv\Scripts\Activate.ps1
-```
+## Keterbatasan analisis
 
-Jika berhasil, biasanya terminal menampilkan `(.venv)` di awal baris.
+Data merepresentasikan laptop di dataset, bukan pangsa penjualan atau harga pasar terkini. Korelasi tidak sama dengan kausalitas. K-Means memakai empat fitur spesifikasi; harga digunakan setelah clustering. GPU Proxy Score bukan benchmark. Ambang PassMark multi 5.000 merupakan aturan sementara proyek; skor yang tidak lengkap tidak dianggap nol. Relative Value Score adalah selisih Specification Score dan persentil harga (rentang teoritis −100 hingga +100), bukan persentase kualitas atau jaminan rekomendasi.
 
-## 4. Install library
-
-```powershell
-python -m pip install --upgrade pip
-pip install -r requirements.txt
-```
-
-## 5. Jalankan dashboard
-
-```powershell
-streamlit run app.py
-```
-
-Browser akan terbuka ke alamat lokal Streamlit (biasanya `http://localhost:8501`).
-
-Untuk menghentikan aplikasi, kembali ke terminal dan tekan `Ctrl + C`.
-
-## 6. Letakkan dataset
-
-Simpan dataset CSV final di:
-
-`data/processed/laptops.csv`
-
-Kolom nama/format dataset belum diasumsikan final. Fungsi loader sudah disiapkan untuk membaca file tersebut, tetapi analisis setiap fitur harus menunggu data dictionary dan nama kolom final.
-
-Jangan memasukkan data sensitif atau file besar ke GitHub tanpa kesepakatan tim. Putuskan bersama apakah dataset akan disimpan di repository atau disediakan melalui penyimpanan eksternal untuk deployment.
-
-## 7. Struktur kerja GitHub yang disarankan
-
-- `main`: versi stabil yang sudah diperiksa.
-- Setiap anggota bekerja pada branch fitur masing-masing.
-- Jangan mengerjakan langsung di `main`.
-- Ambil perubahan terbaru sebelum mulai bekerja.
-- Commit dengan pesan yang menjelaskan perubahan.
-- Push branch ke GitHub dan ajukan Pull Request.
-- Minta minimal satu anggota melakukan review sebelum merge.
-
-Contoh:
-
-```powershell
-git switch main
-git pull origin main
-git switch -c feature/eda-market-overview
-```
-
-Setelah mengubah file:
-
-```powershell
-git add .
-git commit -m "Add market overview charts"
-git push -u origin feature/eda-market-overview
-```
-
-## 8. Catatan penting
-
-- `app.py` adalah entrypoint dan pengatur navigasi.
-- Halaman dan fitur dipisah dalam folder `app_pages/`.
-- Fungsi bersama ditempatkan di `src/`.
-- Dataset dibaca melalui `src/data/loader.py`, bukan dibaca ulang dengan cara berbeda di setiap halaman.
-- File halaman saat ini merupakan kerangka awal, bukan analisis final.
-- Jangan mengganti nama kolom dataset berdasarkan perkiraan. Gunakan data dictionary yang sudah disepakati.
-
-## Referensi resmi
-
-- VS Code: https://code.visualstudio.com/docs
-- Python: https://docs.python.org/3/
-- Streamlit: https://docs.streamlit.io/
-- Streamlit multipage apps: https://docs.streamlit.io/develop/concepts/multipage-apps/overview
-- GitHub: https://docs.github.com/en/get-started
-- Streamlit Community Cloud: https://docs.streamlit.io/deploy/streamlit-community-cloud
+Phase 09 mempertahankan metode analisis. Pengujian visual menggunakan HTML dengan navbar/widget simulasi, bukan runtime Streamlit aktual. Validasi akhir di browser pengguna tetap diperlukan.

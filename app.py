@@ -1,33 +1,19 @@
+from pathlib import Path
 import streamlit as st
 
-from src.components.layout import apply_design_system, navbar
-from app_pages.analytical_journey import (
-    project_overview,
-    eda,
-    preprocessing,
-    modeling,
-    key_insights,
-)
-from app_pages.interactive_tools import (
-    laptop_comparison,
-    laptop_finder,
-)
-
-
-def render_preprocessing_eda() -> None:
-    """Temporary combined route; page content will be compacted in the next phase."""
-    preprocessing.render()
-    eda.render()
+from src.components.layout import navbar, inject_global_styles
+from app_pages.analytical_journey import project_overview, eda, modeling, key_insights
+from app_pages.interactive_tools import laptop_comparison, laptop_finder
 
 
 st.set_page_config(
-    page_title="LAPTOPSCOPE",
-    page_icon="💻",
+    page_title="LAPTOPSCOPE | Discover More. Choose Smarter.",
+    page_icon=str(Path(__file__).resolve().parent / "assets" / "images" / "laptopscope-icon.png"),
     layout="wide",
     initial_sidebar_state="collapsed",
 )
 
-apply_design_system()
+inject_global_styles()
 
 overview_page = st.Page(
     project_overview.render,
@@ -38,7 +24,7 @@ overview_page = st.Page(
 
 analysis_pages = {
     "Preprocessing & EDA": st.Page(
-        render_preprocessing_eda,
+        eda.render,
         title="Preprocessing & EDA",
         icon=":material/monitoring:",
         url_path="preprocessing-eda",
@@ -68,9 +54,9 @@ explore_pages = {
 
 insights_page = st.Page(
     key_insights.render,
-    title="Insights",
+    title="Key Insights & Recommendations",
     icon=":material/lightbulb:",
-    url_path="insights",
+    url_path="key-insights",
 )
 
 page = st.navigation(
@@ -90,6 +76,7 @@ navbar(
     analysis_pages=analysis_pages,
     explore_pages=explore_pages,
     insights_page=insights_page,
+    current_page=page,
 )
 
 page.run()

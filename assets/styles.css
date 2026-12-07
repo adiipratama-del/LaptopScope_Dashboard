@@ -1,0 +1,198 @@
+/* LAPTOPSCOPE | Phase 02 — single global design system. */
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Libre+Baskerville:wght@400;700&display=swap');
+
+:root {
+  --navy: #03195B;
+  --royal: #0B2CB1;
+  --blue: #1951FC;
+  --sky: #3781FC;
+  --light: #78B9F9;
+  --ice: #CBE9FD;
+  --background: #F1F6FD;
+  --surface: #FFFFFF;
+  --border: #DCE7F5;
+  --muted: #526583;
+  --sans: 'DM Sans', Arial, sans-serif;
+  --serif: 'Libre Baskerville', Georgia, serif;
+  --radius: 16px;
+  --gap: clamp(10px, 1vw, 16px);
+  --shadow: 0 3px 14px rgba(3,25,91,.055);
+  --nav-height: 54px;
+  --viewport-content: calc(100dvh - var(--nav-height) - 40px);
+}
+
+/* Shell: never hide or clip the page's vertical overflow. */
+html, body, .stApp { font-family: var(--sans); color: var(--navy); }
+.stApp {
+  background:
+    radial-gradient(ellipse 80% 64% at 104% -14%, rgba(55,129,252,.12) 0 38%, transparent 38.4%),
+    radial-gradient(ellipse 93% 76% at 108% -19%, rgba(120,185,249,.15) 0 47%, transparent 47.4%),
+    linear-gradient(145deg,#e4edfc 0%,var(--background) 55%,#edf3fc 100%);
+  background-attachment: fixed;
+}
+[data-testid="stSidebarNav"], section[data-testid="stSidebar"] { display:none; }
+/* The native header sits above the custom navbar. It must not intercept clicks. */
+[data-testid="stHeader"] { background:transparent; height:0; pointer-events:none; }
+[data-testid="stToolbar"] { display:none; }
+.block-container {
+  max-width: 1920px;
+  padding: 14px clamp(18px,2.3vw,40px) 18px;
+  min-width: 0;
+}
+[data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlock"] { gap:var(--gap); }
+[data-testid="stHorizontalBlock"] { gap:var(--gap); }
+[data-testid="stColumn"] { min-width:0; }
+
+/* Floating navigation. Use native Streamlit links and popovers. */
+.st-key-custom-navbar {
+  width: min(100%, 1120px);
+  max-width:100%;
+  margin: 0 0 5px;
+  padding: 7px 14px;
+  border:1px solid rgba(255,255,255,.95);
+  border-radius:999px;
+  background: rgba(255,255,255,.88);
+  backdrop-filter: blur(16px);
+  box-shadow: 0 4px 18px rgba(3,25,91,.07);
+  position:relative;
+  z-index:2;
+}
+.st-key-custom-navbar [data-testid="stHorizontalBlock"] { gap:6px; align-items:center; }
+.st-key-custom-navbar [data-testid="stVerticalBlock"] { gap:0; }
+.ls-brand { display:flex; align-items:center; min-width:0; }
+.ls-official-logo { display:block; width:min(100%,245px); height:36px; object-fit:contain; object-position:left center; }
+.st-key-custom-navbar [data-testid="stPageLink"] a,
+.st-key-custom-navbar [data-testid="stPopover"] button {
+  display:flex; align-items:center; justify-content:center; gap:5px;
+  min-height:36px; padding:6px 10px; width:100%;
+  background:transparent; border:1px solid transparent;
+  border-radius:999px; color:var(--navy); font:600 14px/1.2 var(--sans);
+  box-shadow:none; text-decoration:none; transition:background .16s ease,color .16s ease;
+}
+.st-key-custom-navbar [data-testid="stPageLink"] a p,
+.st-key-custom-navbar [data-testid="stPopover"] button p { font-size:14px; font-weight:600; white-space:nowrap; margin:0; }
+.st-key-custom-navbar [data-testid="stPageLink"] a:hover,
+.st-key-custom-navbar [data-testid="stPopover"] button:hover { background:#edf3ff; color:var(--royal); }
+.st-key-custom-navbar [data-testid="stPageLink"] a[aria-current="page"],
+.st-key-custom-navbar [class*="st-key-nav-active-"] [data-testid="stPageLink"] a,
+.st-key-custom-navbar [class*="st-key-nav-active-"] [data-testid="stPopover"] button { background:#e0ebff; color:var(--royal); }
+[data-testid="stPopoverBody"] { border:1px solid var(--border); border-radius:14px; box-shadow:0 10px 28px rgba(3,25,91,.12); }
+.st-key-custom-navbar a:focus-visible,.st-key-custom-navbar button:focus-visible { outline:2px solid var(--blue); outline-offset:2px; }
+
+
+/* Navbar contrast fix: keep idle navigation readable. */
+.st-key-custom-navbar [data-testid="stPageLink"] {
+  opacity: 1 !important;
+}
+
+.st-key-custom-navbar [data-testid="stPageLink"] a {
+  opacity: 1 !important;
+  color: var(--navy) !important;
+}
+
+.st-key-custom-navbar [data-testid="stPageLink"] a p {
+  color: inherit !important;
+  opacity: 1 !important;
+}
+
+.st-key-custom-navbar [data-testid="stPageLink"] a svg {
+  color: inherit !important;
+  opacity: 1 !important;
+  fill: currentColor;
+}
+
+/* Active navigation */
+.st-key-custom-navbar [class*="st-key-nav-active-"] {
+  border-radius: 999px;
+}
+
+.st-key-custom-navbar [class*="st-key-nav-active-"] [data-testid="stPageLink"] a,
+.st-key-custom-navbar [class*="st-key-nav-active-"] [data-testid="stPopover"] button {
+  background: #e0ebff !important;
+  color: var(--royal) !important;
+  opacity: 1 !important;
+}
+
+/* Hover */
+.st-key-custom-navbar [data-testid="stPageLink"] a:hover,
+.st-key-custom-navbar [data-testid="stPopover"] button:hover {
+  background: #edf3ff !important;
+  color: var(--royal) !important;
+  opacity: 1 !important;
+}
+
+
+/* Typography */
+h1, .ls-page-title, .ls-hero-title { font-family:var(--serif); color:var(--navy); font-weight:700; letter-spacing:-.045em; }
+h2,h3,h4,.ls-section { font-family:var(--sans); color:var(--navy); font-weight:700; letter-spacing:-.025em; }
+.ls-page-title { font-size:clamp(30px,3.1vw,50px); line-height:1.13; margin:2px 0 4px; }
+.ls-title-accent { color:var(--blue); }
+.ls-kicker { font:700 12px/1.4 var(--sans); color:var(--royal); margin-bottom:4px; }
+.ls-subtitle { font:400 14px/1.45 var(--sans); color:var(--muted); margin:4px 0 6px; }
+.ls-section { font-size:17px; line-height:1.25; margin:2px 0 6px; }
+.ls-section::before { content:''; display:block; width:24px; height:3px; border-radius:3px; background:var(--sky); margin-bottom:6px; }
+.ls-note,.ls-mini { font:400 12px/1.4 var(--sans); color:var(--muted); }
+.ls-note { margin:0 0 6px; }
+
+/* Clean surfaces: cards, native metrics and bordered containers */
+.ls-card,.ls-laptop-card,[data-testid="stMetric"],.ls-flow-card {
+  background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); box-shadow:var(--shadow);
+}
+.ls-card,.ls-laptop-card { padding:12px 16px; box-sizing:border-box; }
+.ls-card h3 { font-size:15px; line-height:1.3; padding:0; margin:0 0 6px; }
+.ls-card p { font-size:13px; color:var(--muted); line-height:1.45; margin:4px 0 8px; }
+.ls-card p:last-child { margin-bottom:0; }
+[data-testid="stMetric"] { padding:12px 15px; min-height:78px; }
+[data-testid="stMetricLabel"] p { font:500 12px/1.3 var(--sans); color:var(--muted); }
+[data-testid="stMetricValue"] { font:800 clamp(22px,2vw,30px)/1.15 var(--sans); color:var(--navy); letter-spacing:-.04em; }
+.ls-laptop-name { font:700 14px/1.35 var(--sans); color:var(--navy); }
+.ls-laptop-price { color:var(--royal); font-weight:800; margin:4px 0; }
+.ls-brand-cloud { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
+.ls-brand-word,.ls-logo-word { display:inline-flex; align-items:center; gap:6px; border:1px solid var(--border); border-radius:9px; padding:5px 9px; background:#f8faff; color:var(--navy); font-weight:700; }
+.ls-logo-word img { width:1.1em; height:1.1em; object-fit:contain; }
+
+/* Feature surfaces: hero and insight, not every chart or card */
+.ls-hero { padding:clamp(18px,2vw,30px); border:1px solid rgba(255,255,255,.85); border-radius:22px; background:radial-gradient(ellipse at 90% 40%,rgba(55,129,252,.18),transparent 65%),linear-gradient(110deg,#f7faff,#e2edfd); }
+.ls-hero-title { font-size:clamp(36px,4vw,64px); line-height:1.05; }
+.ls-hero-tag { font:700 18px/1.3 var(--sans); color:var(--royal); margin:6px 0; }
+.ls-hero-copy { font:400 14px/1.5 var(--sans); color:var(--muted); max-width:950px; }
+.ls-motto { font:600 13px/1.4 var(--sans); color:var(--royal); margin-top:8px; }
+.ls-insight { color:white; background:radial-gradient(ellipse at 100% 0%,#3781fc55,transparent 65%),linear-gradient(125deg,var(--navy),var(--royal) 68%,var(--sky)); border-radius:var(--radius); padding:15px 18px; font:500 13px/1.5 var(--sans); box-shadow:var(--shadow); }
+.ls-insight strong,.ls-insight b { color:white; }
+
+/* Process flow and controls */
+.ls-flow { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:var(--gap); margin:6px 0; }
+.ls-flow-card { position:relative; padding:10px; min-height:76px; }
+.ls-flow-card:not(:last-child)::after { content:'›'; position:absolute; right:-11px; top:32%; color:var(--sky); font-size:22px; font-weight:700; }
+.ls-flow-num { font:800 11px/1.4 var(--sans); color:var(--blue); }
+.ls-flow-title { font:700 13px/1.3 var(--sans); color:var(--navy); margin:3px 0; }
+.ls-flow-detail { font:400 12px/1.4 var(--sans); color:var(--muted); }
+.stButton button,.stDownloadButton button { border-radius:10px; font-weight:600; min-height:36px; }
+.stButton button[kind="primary"] { background:var(--royal); color:white; border-color:var(--royal); }
+.stCaption { font-size:12px; line-height:1.4; }
+.stPlotlyChart,.stDataFrame { margin:0; min-width:0; }
+
+/* Desktop density budget. Page-specific grids will be composed in Phases 03–08. */
+@media (min-width:1100px) and (max-height:800px) {
+  :root { --gap:10px; --nav-height:48px; }
+  .block-container { padding-top:10px; padding-bottom:12px; }
+  .st-key-custom-navbar { padding:5px 12px; }
+  .ls-official-logo { height:32px; }
+  .ls-page-title { font-size:clamp(30px,3vw,42px); }
+  .ls-card,.ls-laptop-card { padding:10px 13px; }
+  [data-testid="stMetric"] { padding:9px 12px; min-height:68px; }
+}
+@media (max-width:1100px) {
+  .ls-flow { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .st-key-custom-navbar { width:100%; }
+}
+@media (max-width:760px) {
+  .block-container { padding:12px; }
+  .st-key-custom-navbar { border-radius:20px; padding:10px; }
+  .st-key-custom-navbar [data-testid="stHorizontalBlock"] { flex-wrap:wrap; }
+  .st-key-custom-navbar [data-testid="stColumn"] { flex:1 1 42% !important; width:auto !important; }
+  .st-key-custom-navbar [data-testid="stColumn"]:first-child { flex-basis:100% !important; }
+  .ls-flow { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .ls-flow-card::after { display:none; }
+}
+@media (prefers-reduced-motion:reduce) { .st-key-custom-navbar * { transition:none !important; } }

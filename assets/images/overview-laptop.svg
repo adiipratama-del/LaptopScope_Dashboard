@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 740 390" fill="none">
+<defs>
+ <linearGradient id="body" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#e1e9fa"/><stop offset=".45" stop-color="#8698b8"/><stop offset="1" stop-color="#354564"/></linearGradient>
+ <linearGradient id="edge" x2="0" y2="1"><stop stop-color="#a8bad7"/><stop offset="1" stop-color="#283856"/></linearGradient>
+ <linearGradient id="screen" x2="1" y2="1"><stop stop-color="#f9fcff"/><stop offset="1" stop-color="#dfebff"/></linearGradient>
+ <linearGradient id="bar" x2="0" y2="1"><stop stop-color="#1951fc"/><stop offset="1" stop-color="#9ac4ff"/></linearGradient>
+ <radialGradient id="glow"><stop stop-color="#6498ff" stop-opacity=".38"/><stop offset="1" stop-color="#6498ff" stop-opacity="0"/></radialGradient>
+ <filter id="shadow" x="-30%" y="-80%" width="160%" height="260%"><feGaussianBlur stdDeviation="12"/></filter>
+ <pattern id="keys" width="29" height="15" patternUnits="userSpaceOnUse"><rect x="1" y="1" width="25" height="11" rx="2" fill="#263653" stroke="#71809c" stroke-width=".7"/></pattern>
+</defs>
+<ellipse cx="410" cy="209" rx="325" ry="184" fill="url(#glow)"/>
+<ellipse cx="372" cy="342" rx="291" ry="24" fill="#284c8c" opacity=".23" filter="url(#shadow)"/>
+<!-- Screen in oblique perspective -->
+<g transform="matrix(1,-.115,-.14,1,267,70)">
+ <rect x="-10" y="-10" width="394" height="254" rx="11" fill="#18233f" stroke="#425475" stroke-width="2"/>
+ <rect width="374" height="232" rx="4" fill="url(#screen)"/>
+ <rect width="56" height="232" rx="4" fill="#071c60"/>
+ <rect x="10" y="15" width="12" height="9" rx="1" stroke="#8fc9ff" stroke-width="2"/><path d="M8 27h17" stroke="#8fc9ff" stroke-width="2"/>
+ <g fill="#96b5f2" opacity=".8"><rect x="10" y="44" width="35" height="3" rx="1.5"/><rect x="10" y="60" width="28" height="3" rx="1.5"/><rect x="10" y="76" width="33" height="3" rx="1.5"/><rect x="10" y="92" width="25" height="3" rx="1.5"/></g>
+ <text x="70" y="18" fill="#03195b" font-family="Arial,sans-serif" font-size="9" font-weight="bold">LAPTOPSCOPE</text>
+ <g fill="#fff" stroke="#dce7f5"><rect x="68" y="30" width="91" height="35" rx="5"/><rect x="166" y="30" width="91" height="35" rx="5"/><rect x="264" y="30" width="96" height="35" rx="5"/><rect x="68" y="73" width="171" height="92" rx="5"/><rect x="246" y="73" width="114" height="92" rx="5"/><rect x="68" y="173" width="100" height="48" rx="5"/><rect x="175" y="173" width="185" height="48" rx="5"/></g>
+ <g font-family="Arial,sans-serif" font-size="7" fill="#526583"><text x="76" y="42">Laptop</text><text x="174" y="42">Variabel</text><text x="272" y="42">Brand</text><text x="76" y="85">Distribusi harga</text><text x="254" y="85">Brand landscape</text><text x="76" y="185">Segmen</text><text x="184" y="185">Spesifikasi</text></g>
+ <g font-family="Arial,sans-serif" font-weight="bold" font-size="13" fill="#03195b"><text x="76" y="57">1.249</text><text x="174" y="57">105</text><text x="272" y="57">31</text></g>
+ <g stroke="#e1e9fa" stroke-width=".8"><path d="M80 100h146M80 118h146M80 136h146M80 153h146"/></g>
+ <g fill="url(#bar)"><rect x="84" y="138" width="10" height="15"/><rect x="98" y="130" width="10" height="23"/><rect x="112" y="119" width="10" height="34"/><rect x="126" y="101" width="10" height="52"/><rect x="140" y="108" width="10" height="45"/><rect x="154" y="116" width="10" height="37"/><rect x="168" y="125" width="10" height="28"/><rect x="182" y="134" width="10" height="19"/><rect x="196" y="139" width="10" height="14"/><rect x="210" y="144" width="10" height="9"/></g>
+ <g fill="#3781fc"><rect x="255" y="96" width="89" height="8" rx="2"/><rect x="255" y="111" width="68" height="8" rx="2"/><rect x="255" y="126" width="41" height="8" rx="2"/><rect x="255" y="141" width="33" height="8" rx="2"/></g>
+ <circle cx="116" cy="203" r="12" stroke="#cbe9fd" stroke-width="7"/><circle cx="116" cy="203" r="12" stroke="#1951fc" stroke-width="7" stroke-dasharray="46 76" transform="rotate(-90 116 203)"/>
+ <g fill="#78b9f9"><rect x="185" y="193" width="145" height="5" rx="2"/><rect x="185" y="203" width="115" height="5" rx="2"/><rect x="185" y="213" width="132" height="4" rx="2"/></g>
+ <circle cx="187" cy="-5" r="1.7" fill="#7386a9"/>
+</g>
+<!-- Keyboard deck -->
+<path d="M233 304L608 260L705 318L299 376L56 332Z" fill="url(#body)" stroke="#677d9d" stroke-width="1.2"/>
+<path d="M56 332L299 376L705 318L701 327L299 387L64 341Z" fill="url(#edge)"/>
+<path d="M230 306L605 264L653 298L278 349L123 326Z" fill="#44536e"/>
+<g transform="matrix(1,-.12,.75,.65,205,307)"><rect width="370" height="45" rx="3" fill="url(#keys)"/></g>
+<path d="M311 347L449 328L494 343L353 363Z" stroke="#667997" stroke-width="1.4" fill="#a4b4ce" fill-opacity=".35"/>
+<path d="M302 379L357 371" stroke="#d8e5f9" stroke-width="2" stroke-linecap="round"/>
+<g stroke="#17243d" stroke-width="3" stroke-linecap="round"><path d="M656 333l15-2M677 330l12-2"/></g>
+</svg>
