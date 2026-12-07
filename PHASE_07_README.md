@@ -1,0 +1,4 @@
+# Phase 07 — Laptop Finder
+Replace `app_pages/interactive_tools/laptop_finder.py` and add `assets/finder.css`. No dependency changes. Run Streamlit from the project root. The existing page route is Explore → Laptop Finder.
+
+Filters apply automatically: literal search, brand, maximum budget (Rp million; zero = unlimited), minimum RAM and storage, sort order. Usage presets are editable heuristics only, not validated gaming/application requirements. Three cards show the selected sort order; Key Insight always selects the highest nonmissing relative value from all filtered rows. Full results and CSV download are available in the popover. Scoring remains unchanged and dataset-wide. Scatter is a static SVG image with real data, no hover; generic laptop illustrations are not product photos. Missing scores and empty results are handled explicitly. No CSS hides page overflow. Actual Streamlit viewport and interactions still require local testing.
