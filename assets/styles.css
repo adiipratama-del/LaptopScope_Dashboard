@@ -79,6 +79,49 @@ html, body, .stApp { font-family: var(--sans); color: var(--navy); }
 [data-testid="stPopoverBody"] { border:1px solid var(--border); border-radius:14px; box-shadow:0 10px 28px rgba(3,25,91,.12); }
 .st-key-custom-navbar a:focus-visible,.st-key-custom-navbar button:focus-visible { outline:2px solid var(--blue); outline-offset:2px; }
 
+
+/* Navbar contrast fix: keep idle navigation readable. */
+.st-key-custom-navbar [data-testid="stPageLink"] {
+  opacity: 1 !important;
+}
+
+.st-key-custom-navbar [data-testid="stPageLink"] a {
+  opacity: 1 !important;
+  color: var(--navy) !important;
+}
+
+.st-key-custom-navbar [data-testid="stPageLink"] a p {
+  color: inherit !important;
+  opacity: 1 !important;
+}
+
+.st-key-custom-navbar [data-testid="stPageLink"] a svg {
+  color: inherit !important;
+  opacity: 1 !important;
+  fill: currentColor;
+}
+
+/* Active navigation */
+.st-key-custom-navbar [class*="st-key-nav-active-"] {
+  border-radius: 999px;
+}
+
+.st-key-custom-navbar [class*="st-key-nav-active-"] [data-testid="stPageLink"] a,
+.st-key-custom-navbar [class*="st-key-nav-active-"] [data-testid="stPopover"] button {
+  background: #e0ebff !important;
+  color: var(--royal) !important;
+  opacity: 1 !important;
+}
+
+/* Hover */
+.st-key-custom-navbar [data-testid="stPageLink"] a:hover,
+.st-key-custom-navbar [data-testid="stPopover"] button:hover {
+  background: #edf3ff !important;
+  color: var(--royal) !important;
+  opacity: 1 !important;
+}
+
+
 /* Typography */
 h1, .ls-page-title, .ls-hero-title { font-family:var(--serif); color:var(--navy); font-weight:700; letter-spacing:-.045em; }
 h2,h3,h4,.ls-section { font-family:var(--sans); color:var(--navy); font-weight:700; letter-spacing:-.025em; }
