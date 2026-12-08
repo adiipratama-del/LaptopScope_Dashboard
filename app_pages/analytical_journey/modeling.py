@@ -1,5 +1,6 @@
 """Page 03 — K-Means modeling and price segmentation."""
 from __future__ import annotations
+import plotly.express as px
 import base64
 import html
 import math
@@ -9,6 +10,7 @@ import pandas as pd
 import streamlit as st
 from src.components.dashboard import _data, _model_results
 from src.analysis.modeling import FEATURE_COLUMNS
+from src.analysis.scoring import calculate_laptop_scores
 ASSETS = Path(__file__).resolve().parents[2] / 'assets'
 ORDER = ['Standard Budget','Standard Premium','Performance Budget','Performance Premium']
 COLORS = ['#78B9F9','#3781FC','#8260D8','#0B2CB1']
@@ -72,23 +74,129 @@ def donut(counts):
 
 
 def scatter(data, median):
-    x=data.spec_index.to_numpy(float); y=data.price.to_numpy(float)/1e6
-    xmin=math.floor(x.min()); xmax=max(xmin+1,math.ceil(x.max())); ymax=max(20,math.ceil(y.max()/20)*20)
-    x0,y0,w,h=51,12,405,190
-    xp=lambda v:x0+(v-xmin)/(xmax-xmin)*w
-    yp=lambda v:y0+h-v/ymax*h
-    out=[]
-    for v in np.linspace(0,ymax,5):
-        yy=yp(v); out.append(f'<path d="M{x0} {yy:.2f}H{x0+w}" stroke="#E5EDF8"/><text x="{x0-7}" y="{yy+4:.2f}" text-anchor="end" font-size="12">{fmt(v,0)}</text>')
-    for v in range(xmin,xmax+1):
-        xx=xp(v); out.append(f'<path d="M{xx:.2f} {y0}V{y0+h}" stroke="#EFF3FA"/><text x="{xx:.2f}" y="{y0+h+16}" text-anchor="middle" font-size="12">{v}</text>')
-    for name,color in zip(ORDER,COLORS):
-        for a,b in data.loc[data.nama_cluster.eq(name),['spec_index','price']].itertuples(index=False,name=None):
-            out.append(f'<circle cx="{xp(a):.2f}" cy="{yp(b/1e6):.2f}" r="2.35" fill="{color}" fill-opacity=".65"/>')
-    my=yp(median/1e6)
-    out.append(f'<path d="M{x0} {my:.2f}H{x0+w}" stroke="#03195B" stroke-dasharray="5 4" stroke-width="1.2"/><text x="{x0+w-3}" y="{my-5:.2f}" text-anchor="end" font-size="11" fill="#03195B">Median harga</text>')
-    out.append(f'<path d="M{x0} {y0}V{y0+h}H{x0+w}" fill="none" stroke="#9BB0CB"/><text x="254" y="239" text-anchor="middle" font-size="13">Indeks spesifikasi (rata-rata Z-score)</text><text x="14" y="107" text-anchor="middle" transform="rotate(-90 14 107)" font-size="13">Harga (Rp juta)</text>')
-    return svg_image(''.join(out),'0 0 474 245',f'Scatter {len(data)} laptop: indeks spesifikasi terhadap harga, warna berdasarkan segmen.')
+    plot_data = data.copy()
+
+    # Kolom harga dalam juta rupiah untuk sumbu Y
+    plot_data["_harga_juta"] = plot_data["price"] / 1e6
+
+    # Gunakan nama laptop sebagai identitas titik
+    if "nama_laptop" in plot_data.columns:
+        name_column = "nama_laptop"
+    else:
+        name_column = "_nama_laptop"
+        plot_data[name_column] = [
+            f"Laptop {i + 1}" for i in range(len(plot_data))
+        ]
+
+    # Deteksi kolom brand jika tersedia
+    brand_candidates = ["brand", "merek", "Brand", "Merk"]
+    brand_column = next(
+        (col for col in brand_candidates if col in plot_data.columns),
+        None
+    )
+    # Siapkan informasi brand untuk tooltip
+    if brand_column:
+        plot_data["_brand_tooltip"] = (
+            plot_data[brand_column]
+            .fillna("Tidak tersedia")
+            .astype(str)
+        )
+    else:
+        plot_data["_brand_tooltip"] = "Tidak tersedia"
+
+    hover_columns = {
+        "price": ":,.0f",
+        "spec_index": ":.3f",
+        "nama_cluster": True
+    }
+
+    if brand_column:
+        hover_columns[brand_column] = True
+
+    fig = px.scatter(
+        plot_data,
+        x="spec_index",
+        y="_harga_juta",
+        color="nama_cluster",
+        color_discrete_map=dict(zip(ORDER, COLORS)),
+        hover_name=name_column,
+        hover_data=hover_columns,
+        category_orders={"nama_cluster": ORDER},
+        labels={
+            "spec_index": "Indeks spesifikasi (rata-rata Z-score)",
+            "_harga_juta": "Harga (Rp juta)",
+            "nama_cluster": "Segmen",
+            "price": "Harga (Rp)",
+            "spec_index": "Indeks spesifikasi"
+        }
+    )
+
+    # Garis median harga
+    fig.add_hline(
+        y=median / 1e6,
+        line_dash="dash",
+        line_color="#03195B",
+        line_width=1.3,
+        annotation_text="Median harga",
+        annotation_position="top right"
+    )
+
+    fig.update_traces(
+        marker=dict(
+            size=6,
+            opacity=0.7
+        )
+    )
+
+    fig.update_layout(
+        dragmode=False,
+        height=260,
+        margin=dict(l=42, r=12, t=35, b=40),
+        paper_bgcolor="rgba(0,0,0,0)",
+        plot_bgcolor="rgba(0,0,0,0)",
+        font=dict(
+            family="DM Sans, Arial, sans-serif",
+            size=10,
+            color="#354A6B"
+        ),
+        legend=dict(
+            title="Segmen",
+            orientation="h",
+            yanchor="bottom",
+            y=1.02,
+            xanchor="center",
+            x=0.5,
+            font=dict(size=9)
+        ),
+        xaxis=dict(
+            showgrid=True,
+            gridcolor="#E5EDF8",
+            zeroline=False
+        ),
+        yaxis=dict(
+            showgrid=True,
+            gridcolor="#E5EDF8",
+            zeroline=False
+        ),
+        hoverlabel=dict(
+            bgcolor="white",
+            font_size=11,
+            font_family="DM Sans, Arial"
+        )
+    )
+
+
+    # Plotly dikembalikan sebagai HTML interaktif
+    return fig.to_html(
+    full_html=False,
+    include_plotlyjs=True,
+    config={
+        "displayModeBar": False,
+        "scrollZoom": False,
+        "doubleClick": False,
+        "responsive": True
+    }
+)
 
 
 def gauge(score):
@@ -112,6 +220,29 @@ def evaluation_plot(evaluation, col, title, color):
         out.append(f'<circle cx="{xp(x)}" cy="{yp(y)}" r="4" fill="{color}"/><text x="{xp(x)}" y="151" text-anchor="middle" font-size="12">{int(x)}</text>')
     out.append('<text x="205" y="169" text-anchor="middle" font-size="12">Jumlah cluster (K)</text>')
     return svg_image(''.join(out),'0 0 370 175',title)
+
+
+def performance_budget_insight(data, total):
+    # Score the full clustered dataset before selecting a segment.
+    scored = calculate_laptop_scores(data)
+    budget = scored[scored.nama_cluster.eq("Performance Budget")]
+    top = budget.dropna(subset=["relative_value_score"]).sort_values(
+        ["relative_value_score", "price"], ascending=[False, True], kind="stable"
+    ).head(3)
+    rows = []
+    for i, (_, r) in enumerate(top.iterrows(), 1):
+        value = ("+" if r.relative_value_score > 0 else "") + fmt(r.relative_value_score, 2)
+        rows.append(f'<div class="mo-top-row"><span class="mo-top-rank">{i:02}</span>'
+                    f'<div class="mo-top-name"><b title="{esc(r.nama_laptop)}">{esc(r.nama_laptop)}</b>'
+                    f'<small>RAM {fmt(r.ram_gb)} GB · Storage {fmt(r.penyimpanan_internal_gb)} GB</small></div>'
+                    f'<div class="mo-top-value"><b>{price(r.price, 2)}</b><small>RVS {value}</small></div></div>')
+    if not rows:
+        rows.append('<p>Belum ada laptop Performance Budget dengan skor lengkap.</p>')
+    return (f'<article class="mo-feature mo-top-feature"><span class="mo-feature-tag">{icon("bulb")} Key Insight</span>'
+            f'<h2>Top {len(top)} Performance Budget</h2>'
+            f'<p>{fmt(len(budget))} laptop · {fmt(len(budget)/total*100,1)}% laptop tersegmentasi · Urutan RVS tertinggi.</p>'
+            f'<div class="mo-top-list">{"".join(rows)}</div>'
+            '<a href="laptop-finder?segment=Performance%20Budget" target="_top">Eksplorasi Performance Budget →</a></article>')
 
 
 def _modeling_html(results):
@@ -138,14 +269,78 @@ def _modeling_html(results):
     largest=counts.idxmax(); largest_pct=counts.max()/total*100
     return f'''<main class="mo-page"><header class="mo-header"><div class="mo-title"><div class="mo-breadcrumb">Analysis &nbsp;/&nbsp; Modeling</div><h1>Modeling</h1><p>Segmentasi laptop berdasarkan spesifikasi dan harga menggunakan K-Means.</p></div><div class="mo-kpis">{kpis}</div></header><section class="mo-grid">
     {panel('Ringkasan Segmentasi','',summary,note(f'{k} cluster spesifikasi → {segs} segmen harga dan spesifikasi.'),extra=method)}
-    {panel('Visualisasi Segmen','',f'<div class="mo-mini-legend">{mini_legend}</div><div class="mo-chart-wrap">{scatter(valid,median)}</div>')}
+    {panel('Visualisasi Segmen','',f'<div class="mo-chart-wrap">{scatter(valid,median)}</div>')}
     {panel('Profil Segmen','',f'<div class="mo-profiles">{"".join(profiles)}</div>',note(f'Median harga pemisah: {price(median,2)}.'),extra=profile_detail)}
     {panel('Modeling Pipeline','',f'<div class="mo-pipeline">{pipeline}</div>',note('Harga digunakan setelah clustering.'),extra=pipe_detail)}
     {panel('Evaluasi Model','',f'<div class="mo-eval"><div class="mo-chart-wrap">{gauge(score)}</div><div><b>K = {k}</b><p>{"Silhouette tertinggi dari K yang diuji." if k==best else f"Silhouette tertinggi pada K = {best}."}</p><small>K diuji: 2–8</small></div></div>',extra=eval_detail)}
-    <article class="mo-feature"><span class="mo-feature-tag">{icon('bulb')} Key Insight</span><h2>{esc(largest)} merupakan segmen terbesar dalam dataset.</h2><div class="mo-r"><strong>{fmt(largest_pct,1)}%</strong><span>{fmt(counts.max())} laptop<br/>dari {fmt(total)} laptop tersegmentasi</span></div><p>Standard: {fmt(standard)} laptop · Performance: {fmt(performance)} laptop.</p><a href="laptop-comparison" target="_self">Laptop Comparison →</a></article></section></main>'''
+    {performance_budget_insight(data,total)}</section></main>'''
 
 
 def render():
-    results=_model_results(_data())
-    css=(ASSETS/'modeling.css').read_text(encoding='utf-8')
-    st.html(f'<style>{css}</style>'+_modeling_html(results))
+    results = _model_results(_data())
+    css = (ASSETS / "modeling.css").read_text(encoding="utf-8")
+
+    page_html = f"""
+    <!DOCTYPE html>
+    <html>
+    <head>
+        <meta charset="UTF-8">
+
+        <style>
+            html, body {{
+                margin: 0;
+                padding: 0;
+                background: transparent;
+                overflow: auto;
+            }}
+
+            {css}
+
+            .mo-chart-wrap .plotly-graph-div {{
+                width: 100% !important;
+                height: 100% !important;
+                min-height: 0 !important;
+            }}
+
+            .mo-chart-wrap .js-plotly-plot,
+            .mo-chart-wrap .plot-container,
+            .mo-chart-wrap .svg-container {{
+                max-width: 100% !important;
+                max-height: 100% !important;
+            }}
+        </style>
+    </head>
+    <body>
+        {_modeling_html(results)}
+
+        <script>
+            window.addEventListener("load", function() {{
+                document.querySelectorAll(".plotly-graph-div").forEach(function(plot) {{
+                    const wrap = plot.closest(".mo-chart-wrap");
+                    if (!wrap) return;
+                    const resize = () => {{
+                        const h = Math.floor(wrap.clientHeight);
+                        const w = Math.floor(wrap.clientWidth);
+                        if (h > 0 && w > 0 && (plot.layout.height !== h || plot.layout.width !== w)) {{
+                            Plotly.relayout(plot, {{height: h, width: w}});
+                        }}
+                    }};
+                    resize();
+                    new ResizeObserver(resize).observe(wrap);
+                }});
+            }});
+        </script>
+    </body>
+    </html>
+    """
+
+    with st.container(key="modeling-interactive"):
+        st.html("""<style>
+        .st-key-modeling-interactive {gap:0!important;}
+        .st-key-modeling-interactive iframe {
+            height: max(520px, calc(100dvh - 120px)) !important;
+            width:100%!important;
+            border:0!important;
+        }
+        </style>""")
+        st.components.v1.html(page_html, height=620, scrolling=True)

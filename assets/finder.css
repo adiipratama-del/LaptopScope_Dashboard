@@ -11,3 +11,6 @@
 .lf-header h1{font-size:clamp(28px,2.6vw,40px)}.lf-header p{font-size:12px;margin:2px 0}.lf-card{padding:7px 9px}.lf-results,.lf-kpis,.lf-bottom{gap:6px}.lf-card-head{margin-bottom:4px}.lf-card h2{font-size:15px}.lf-product{padding:5px;gap:2px}.lf-art{height:32px}.lf-name{font-size:11px;min-height:27px}.lf-price{font-size:16px}.lf-spec,.lf-scores{font-size:10px}.lf-chart{height:clamp(90px,16vh,135px)}.lf-insight{padding:8px;gap:4px}.lf-insight h2{font-size:14px}.lf-insight-value b{font-size:25px}.lf-kpi{padding:5px 7px}.lf-kpi>span{width:27px;height:27px}.lf-filter-note{font-size:10px;padding:5px}.lf-caption{margin-top:3px}
 }
 @media(max-width:1000px){.lf-products{grid-template-columns:1fr}.lf-bottom{grid-template-columns:1fr}.lf-kpis{grid-template-columns:1fr}.lf-header{align-items:flex-start}.lf-header-tag{display:none}}
+
+.lf-product-top{align-items:center;flex-wrap:wrap;gap:3px 5px;}
+.lf-segment{background:#E4EDFF;color:#0B2CB1;border-radius:8px;padding:2px 5px;font-size:9px;line-height:1.15;white-space:normal;}
