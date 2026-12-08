@@ -6,13 +6,12 @@ import math
 import numpy as np
 import pandas as pd
 import streamlit as st
-from src.components.dashboard import _data
+from src.components.dashboard import _data, _model_results
 from src.analysis.scoring import calculate_laptop_scores
 
 ASSETS = Path(__file__).resolve().parents[2] / 'assets'
 SORTS = {'Nilai relatif tertinggi': ('relative_value_score', False), 'Harga terendah': ('price', True), 'Spesifikasi tertinggi': ('specification_score', False)}
-# Editable heuristic minimums, not validated application requirements.
-PRESETS = {'Semua kebutuhan': (0,0), 'Kuliah & kerja': (8,256), 'Programming': (16,512), 'Desain kreatif': (16,512), 'Gaming': (16,512)}
+SEGMENTS = ["Semua kategori", "Standard Budget", "Standard Premium", "Performance Budget", "Performance Premium"]
 
 
 def esc(x): return html.escape(str(x), quote=True)
@@ -38,8 +37,9 @@ def scored_data(df):
     return calculate_laptop_scores(df)
 
 
-def filter_data(df, query='', brand='Semua brand', budget=0, ram=0, storage=0, sort='Nilai relatif tertinggi'):
+def filter_data(df, query='', brand='Semua brand', budget=0, ram=0, storage=0, sort='Nilai relatif tertinggi', segment='Semua kategori'):
     mask=df.price.notna() & (df.price>0)
+    if segment != "Semua kategori": mask &= df.nama_cluster.eq(segment).fillna(False)
     if query.strip():
         mask &= (df.nama_laptop.astype('string').str.contains(query.strip(),case=False,regex=False,na=False) | df.brand.astype('string').str.contains(query.strip(),case=False,regex=False,na=False))
     if brand!='Semua brand': mask &= df.brand.eq(brand).fillna(False)
@@ -79,7 +79,7 @@ def scatter(df, top):
 
 
 def header():
-    return '<header class="lf-header"><div><div class="lf-crumb">Explore / Laptop Finder</div><h1>Laptop <em>Finder</em></h1><p>Temukan laptop sesuai kebutuhan, spesifikasi, dan anggaran.</p></div><div class="lf-header-tag">'+icon('laptop')+' Pencarian berbasis data</div></header>'
+    return '<header class="lf-header"><div><div class="lf-crumb">Explore / Laptop Finder</div><h1>Laptop <em>Finder</em></h1><p>Temukan laptop sesuai kategori Modeling, spesifikasi, dan anggaran.</p></div><div class="lf-header-tag">'+icon('laptop')+' Pencarian berbasis data</div></header>'
 
 def kpi(sym,val,label): return f'<div class="lf-kpi"><span>{icon(sym)}</span><div><b>{esc(val)}</b><small>{esc(label)}</small></div></div>'
 
@@ -89,7 +89,7 @@ def results_html(df, sort):
     kpis=kpi('laptop',fmt(len(df)),'Laptop ditemukan')+kpi('tag',price_range,'Rentang harga')+kpi('star',score(best.relative_value_score) if best is not None else '—','Nilai relatif tertinggi')
     cards=[]
     for i,(_,r) in enumerate(df.head(3).iterrows()):
-        cards.append(f'<article class="lf-product"><div class="lf-product-top"><span>#{i+1}</span><span>{esc(r.brand)}</span></div>{art(i)}<div class="lf-name" title="{esc(r.nama_laptop)}">{esc(r.nama_laptop)}</div><strong class="lf-price">{money(r.price)}</strong><div class="lf-spec">RAM {fmt(r.ram_gb)} GB · Storage {fmt(r.penyimpanan_internal_gb)} GB</div><div class="lf-spec">CPU PassMark {fmt(r.hasil_passmark)}</div><div class="lf-scores"><span>Spesifikasi <b>{fmt(r.specification_score,1)}</b></span><span>Nilai relatif <b>{score(r.relative_value_score)}</b></span></div></article>')
+        cards.append(f'<article class="lf-product"><div class="lf-product-top"><span>#{i+1}</span><span>{esc(r.brand)}</span><span class="lf-segment">{esc(r.nama_cluster)}</span></div>{art(i)}<div class="lf-name" title="{esc(r.nama_laptop)}">{esc(r.nama_laptop)}</div><strong class="lf-price">{money(r.price)}</strong><div class="lf-spec">RAM {fmt(r.ram_gb)} GB · Storage {fmt(r.penyimpanan_internal_gb)} GB</div><div class="lf-spec">CPU PassMark {fmt(r.hasil_passmark)}</div><div class="lf-scores"><span>Spesifikasi <b>{fmt(r.specification_score,1)}</b></span><span>Nilai relatif <b>{score(r.relative_value_score)}</b></span></div></article>')
     if not cards: cards=['<div class="lf-empty">Tidak ada laptop yang memenuhi filter. Longgarkan anggaran atau spesifikasi.</div>']
     if best is None:
         insight='<h2>Belum ada rekomendasi nilai relatif.</h2><p>Ubah filter atau periksa spesifikasi mentah. Skor yang tidak tersedia tidak dianggap nol.</p>'
@@ -99,7 +99,7 @@ def results_html(df, sort):
 
 
 def render():
-    df=scored_data(_data())
+    df=scored_data(_model_results(_data())["clustered_data"])
     css=(ASSETS/'finder.css').read_text(encoding='utf-8')
     with st.container(key='finder-page'):
         st.html(f'<style>{css}</style>'+header())
@@ -107,13 +107,20 @@ def render():
         with left:
             with st.container(key='finder-filters'):
                 st.html('<div class="lf-filter-title">Preferensi Laptop</div>')
-                usage=st.selectbox('Kebutuhan penggunaan',list(PRESETS),key='lf_usage')
-                # Reset only editable suggested thresholds when the preset changes.
-                if st.session_state.get('lf_last_usage')!=usage:
-                    st.session_state['lf_ram'],st.session_state['lf_storage']=PRESETS[usage]
-                    st.session_state['lf_last_usage']=usage
+                incoming = st.query_params.get("segment")
+                if incoming in SEGMENTS and incoming != st.session_state.get("lf_segment_link"):
+                    st.session_state["lf_segment"] = incoming
+                    # An insight link must show the complete selected segment initially.
+                    st.session_state["lf_budget"] = 0.0
+                    st.session_state["lf_query"] = ""
+                    st.session_state["lf_brand"] = "Semua brand"
+                    st.session_state["lf_ram"] = 0
+                    st.session_state["lf_storage"] = 0
+                    st.session_state["lf_sort"] = "Nilai relatif tertinggi"
+                    st.session_state["lf_segment_link"] = incoming
+                segment = st.selectbox("Kategori laptop", SEGMENTS, key="lf_segment")
                 query=st.text_input('Cari nama laptop',placeholder='Contoh: ThinkPad',key='lf_query')
-                budget=st.number_input('Anggaran maksimum (Rp juta)',min_value=0.0,value=30.0,step=1.0,key='lf_budget',help='0 berarti tanpa batas anggaran.')
+                budget=st.number_input('Anggaran maksimum (Rp juta)',min_value=0.0,step=1.0,key='lf_budget',help='0 berarti tanpa batas anggaran.')
                 brand=st.selectbox('Brand',['Semua brand']+sorted(df.brand.dropna().astype(str).unique().tolist()),key='lf_brand')
                 c1,c2=st.columns(2,gap='small')
                 with c1:
@@ -121,11 +128,11 @@ def render():
                 with c2:
                     storage=st.selectbox('Storage min. (GB)',[0,128,256,512,1024,2048,4096],format_func=lambda v:'Semua' if v==0 else str(v),key='lf_storage')
                 sort=st.selectbox('Urutkan berdasarkan',list(SORTS),key='lf_sort')
-                st.html('<p class="lf-filter-note">Preset hanya saran minimum RAM dan storage, bukan uji kompatibilitas aplikasi atau game. Filter berlaku otomatis.</p>')
-                filtered=filter_data(df,query,brand,budget,ram,storage,sort)
+                st.html('<p class="lf-filter-note">Kategori berasal dari Modeling seluruh dataset. Budget = harga di bawah median; Premium = median atau lebih. Filter berlaku otomatis.</p>')
+                filtered=filter_data(df,query,brand,budget,ram,storage,sort,segment)
                 with st.popover('Lihat seluruh hasil & metode',use_container_width=True):
                     st.caption('Skor dihitung terhadap seluruh dataset, sebelum filter. Relative Value Score = Specification Score − persentil harga (−100 hingga +100). GPU Proxy bukan benchmark. Skor kosong tidak diranking sebagai nol.')
-                    cols=['nama_laptop','brand','price','ram_gb','penyimpanan_internal_gb','specification_score','relative_value_score']
+                    cols=['nama_laptop','brand','nama_cluster','price','ram_gb','penyimpanan_internal_gb','specification_score','relative_value_score']
                     st.dataframe(filtered[cols],hide_index=True,height=280,use_container_width=True)
                     st.download_button('Unduh hasil CSV',filtered[cols].to_csv(index=False).encode('utf-8-sig'),'laptopscope_finder.csv','text/csv',key='lf_download')
         with right:

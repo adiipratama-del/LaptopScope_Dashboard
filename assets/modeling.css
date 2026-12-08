@@ -110,3 +110,33 @@
 @media(max-width:650px){.mo-grid{grid-template-columns:1fr;}.mo-eval-charts{grid-template-columns:1fr;}}
 
 @media(min-width:1100px) and (max-height:800px){.mo-feature{padding:10px 12px;gap:4px;}.mo-page .mo-feature h2{font-size:clamp(14px,1.2vw,19px);line-height:1.17;}.mo-feature p{font-size:11px;line-height:1.2;}.mo-feature-tag{padding:4px 8px;}.mo-page .mo-feature a{font-size:11px;}.mo-r span{font-size:10px;}}
+
+.mo-chart-wrap .plotly-graph-div {
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 0 !important;
+}
+
+.mo-chart-wrap .js-plotly-plot,
+.mo-chart-wrap .plot-container,
+.mo-chart-wrap .svg-container {
+    max-width: 100% !important;
+    max-height: 100% !important;
+}
+/* Interactive iframe: viewport here is already the allocated chart page. */
+.mo-page {height:100dvh;min-height:520px;padding:2px 3px 5px;gap:8px;}
+.mo-grid {grid-template-rows:minmax(250px,1.25fr) minmax(215px,1fr);gap:9px;}
+.mo-top-feature {justify-content:flex-start;gap:4px;padding:9px 11px;}
+.mo-page .mo-top-feature h2 {font-size:clamp(14px,1.2vw,19px);}
+.mo-top-feature p {font-size:10px;line-height:1.2;}
+.mo-top-list {display:grid;gap:3px;flex:1;align-content:center;}
+.mo-top-row {display:flex;align-items:center;gap:6px;background:#ffffff16;border-radius:7px;padding:4px 6px;min-width:0;}
+.mo-top-rank {font-size:11px;font-weight:800;background:#ffffff20;border-radius:5px;padding:4px;}
+.mo-top-name {flex:1;min-width:0;}
+.mo-top-name b {display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px;}
+.mo-top-name small,.mo-top-value small {display:block;font-size:9px;color:#E5F0FF;line-height:1.2;}
+.mo-top-value {text-align:right;white-space:nowrap;font-size:11px;}
+.mo-top-feature a {margin-top:auto;}
+.mo-chart-wrap:has(.plotly-graph-div) {position:relative;min-width:0;}
+.mo-chart-wrap:has(.plotly-graph-div)>div {position:absolute;inset:0;min-width:0;}
+@media(max-width:1099px){.mo-page{height:auto;min-height:0;}.mo-grid{grid-template-rows:auto;}.mo-top-feature{min-height:230px;}}
